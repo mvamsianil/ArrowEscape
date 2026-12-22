@@ -118,13 +118,6 @@ class GameView(context: Context) : View(context) {
     @Volatile private var wantedLevel = 0
     private var released = false
 
-    /** Told whether the game wants the back button (true) or back should leave the app (false). */
-    var onBackNeededChanged: ((Boolean) -> Unit)? = null
-        set(value) {
-            field = value
-            value?.invoke(state != State.MENU)
-        }
-
     /** Closes the app. */
     var onExit: (() -> Unit)? = null
 
@@ -137,7 +130,6 @@ class GameView(context: Context) : View(context) {
     private var state = State.MENU
         set(value) {
             field = value
-            onBackNeededChanged?.invoke(value != State.MENU)
             syncClock()
         }
     /** The level being played, or a negative number for a [Daily] puzzle. */
@@ -229,6 +221,8 @@ class GameView(context: Context) : View(context) {
     private val overlayMenuBtn = RectF()
     private val creditsRect = RectF()
     private val dropdown = RectF()
+    /** On the home screen the menu only has the first two items. */
+    private val homeDropdown = RectF()
     private val muteItem = RectF()
     private val vibrationItem = RectF()
     private val pauseItem = RectF()
@@ -344,6 +338,7 @@ class GameView(context: Context) : View(context) {
         dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(230f), ddTop + rowH * 6 + dp(12f))
         muteItem.set(dropdown.left, ddTop + dp(6f), dropdown.right, ddTop + dp(6f) + rowH)
         vibrationItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
+        homeDropdown.set(dropdown.left, ddTop, dropdown.right, vibrationItem.bottom + dp(6f))
         pauseItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
         skipItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
         mainMenuItem.set(dropdown.left, skipItem.bottom, dropdown.right, skipItem.bottom + rowH)
@@ -635,27 +630,32 @@ class GameView(context: Context) : View(context) {
         }
     }
 
-    /** Back press handling. Returns true when consumed. */
-    fun onBack(): Boolean {
+    /** Goes one step back. On the home screen that closes the app. */
+    fun onBack() {
         pendingLevel = 0
-        if (state == State.MENU) return false
-        if (state == State.LEVELS) { state = State.MENU; invalidate(); a11y.contentChanged(); return true }
-        if (menuOpen) { menuOpen = false; invalidate(); a11y.contentChanged(); return true }
-        if (confirm != null) { confirm = null; invalidate(); a11y.contentChanged(); return true }
-        if (paused) { paused = false; invalidate(); a11y.contentChanged(); return true }
-        if (state == State.PLAYING && (board?.count ?: 0) > 0) { ask(Confirm.MAIN_MENU); invalidate(); a11y.contentChanged(); return true }
-        if (!isDaily) selectedLevel = if (state == State.WON) unlocked else level
-        state = State.MENU
-        menuOpen = false
-        paused = false
+        when {
+            menuOpen -> menuOpen = false
+            state == State.MENU -> { onExit?.invoke(); return }
+            state == State.LEVELS -> state = State.MENU
+            confirm != null -> confirm = null
+            paused -> paused = false
+            state == State.PLAYING && (board?.count ?: 0) > 0 -> ask(Confirm.MAIN_MENU)
+            else -> {
+                if (!isDaily) selectedLevel = if (state == State.WON) unlocked else level
+                state = State.MENU
+            }
+        }
         invalidate()
         a11y.contentChanged()
-        return true
     }
 
-    /** Called when the app goes to the background: pause and store a level in progress. */
-    fun onHostPause() {
+    /**
+     * Called when the app goes to the background: pause and store a level in progress. When the app
+     * is [closing] it only stores the level, so the pause popup doesn't flash up on the way out.
+     */
+    fun onHostPause(closing: Boolean) {
         pendingLevel = 0
+        if (closing) { saveGame(); return }
         hideGuide()
         confirm = null
         if (state == State.PLAYING && !paused) {
@@ -842,6 +842,11 @@ class GameView(context: Context) : View(context) {
 
         when (state) {
             State.MENU -> when {
+                menuOpen -> {
+                    menuOpen = false
+                    if (muteItem.contains(x, y)) toggleMute() else if (vibrationItem.contains(x, y)) toggleVibration()
+                }
+                menuBtn.contains(x, y) -> { sfx.click(); menuOpen = true }
                 playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
@@ -862,14 +867,14 @@ class GameView(context: Context) : View(context) {
             }
             State.PLAYING -> when {
                 confirm != null -> when {
-                    overlayBtn.contains(x, y) -> { sfx.click(); confirm = null }
+                    overlayBtn.contains(x, y) -> { sfx.click(); confirm = null; paused = false }
                     overlayMenuBtn.contains(x, y) -> {
                         sfx.click()
                         when (confirm) {
                             Confirm.RESTART -> startLevel(level)
                             Confirm.MAIN_MENU -> exitToMenu()
                             Confirm.SKIP -> skipLevel()
-                            else -> { confirm = null; onExit?.invoke() }
+                            else -> onExit?.invoke() // the popup stays until the app has closed
                         }
                     }
                 }
@@ -973,7 +978,15 @@ class GameView(context: Context) : View(context) {
         if (w <= 0f) return emptyList()
         val items = ArrayList<A11yItem>()
 
+        if (state == State.MENU && menuOpen) {
+            items += A11yItem(CLOSE_MENU_ID, "Close menu", menuBtn)
+            items += A11yItem(MUTE_ID, if (sfx.muted) "Turn sound on" else "Turn sound off", muteItem)
+            items += A11yItem(VIBRATION_ID, if (haptics.enabled) "Turn vibration off" else "Turn vibration on", vibrationItem)
+            return items
+        }
+
         if (state == State.MENU) {
+            items += A11yItem(MENU_ID, "Menu", menuBtn)
             val tier = Tier.of(selectedLevel)
             val lives = if (tier.hearts == 1) ", one life" else ""
             val stars = stars[selectedLevel]
@@ -1126,6 +1139,7 @@ class GameView(context: Context) : View(context) {
             drawTile(c, d.dir, d.x, d.y, d.size, 0f, 40)
         }
 
+        drawMenuButton(c)
         drawThemeButton(c)
 
         text.color = theme.text
@@ -1177,6 +1191,23 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, "Version $versionName", w / 2f - dp(58f), ey + dp(24f))
         text.color = theme.accentText
         drawCentered(c, "Privacy policy", w / 2f + dp(58f), ey + dp(24f))
+
+        if (menuOpen) {
+            drawDropdownPanel(c, homeDropdown)
+            drawSoundItem(c, if (sfx.muted) "Sound: Off" else "Sound: On")
+            drawVibrationItem(c)
+        }
+    }
+
+    private fun drawMenuButton(c: Canvas) {
+        fill.color = theme.panel
+        c.drawRoundRect(menuBtn, dp(14f), dp(14f), fill)
+        stroke.color = theme.text
+        stroke.strokeWidth = dp(3f)
+        stroke.strokeCap = Paint.Cap.ROUND
+        val x = menuBtn.centerX()
+        val y = menuBtn.centerY()
+        for (i in -1..1) c.drawLine(x - dp(10f), y + i * dp(7f), x + dp(10f), y + i * dp(7f), stroke)
     }
 
     /** The four tile colours of the theme and its name. */
@@ -1296,14 +1327,7 @@ class GameView(context: Context) : View(context) {
         val w = width.toFloat()
 
         // HUD
-        fill.color = theme.panel
-        c.drawRoundRect(menuBtn, dp(14f), dp(14f), fill)
-        stroke.color = theme.text
-        stroke.strokeWidth = dp(3f)
-        stroke.strokeCap = Paint.Cap.ROUND
-        val mx = menuBtn.centerX()
-        val my = menuBtn.centerY()
-        for (i in -1..1) c.drawLine(mx - dp(10f), my + i * dp(7f), mx + dp(10f), my + i * dp(7f), stroke)
+        drawMenuButton(c)
 
         text.color = theme.text
         text.textSize = dp(24f)
@@ -1491,25 +1515,36 @@ class GameView(context: Context) : View(context) {
         if (camera.zoom == 1f) c.drawLine(x, y - dp(3.5f), x, y + dp(3.5f), stroke)
     }
 
-    private fun drawDropdown(c: Canvas) {
+    /** Dims the screen and draws an empty menu panel. */
+    private fun drawDropdownPanel(c: Canvas, panel: RectF) {
         fill.color = Color.BLACK
         fill.alpha = 90
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         fill.alpha = 255
         // shadow + panel
         fill.color = shade(theme.bg, 0.6f)
-        tmpRect.set(dropdown.left, dropdown.top + dp(5f), dropdown.right, dropdown.bottom + dp(5f))
+        tmpRect.set(panel.left, panel.top + dp(5f), panel.right, panel.bottom + dp(5f))
         c.drawRoundRect(tmpRect, dp(16f), dp(16f), fill)
         fill.color = theme.panel
-        c.drawRoundRect(dropdown, dp(16f), dp(16f), fill)
+        c.drawRoundRect(panel, dp(16f), dp(16f), fill)
         stroke.color = theme.dot
         stroke.strokeWidth = dp(1.5f)
-        c.drawRoundRect(dropdown, dp(16f), dp(16f), stroke)
+        c.drawRoundRect(panel, dp(16f), dp(16f), stroke)
+    }
 
-        drawMenuItem(c, muteItem, if (sfx.muted) "Unmute" else "Mute") { cx, cy -> drawSpeaker(c, cx, cy, !sfx.muted) }
+    private fun drawSoundItem(c: Canvas, label: String) =
+        drawMenuItem(c, muteItem, label) { cx, cy -> drawSpeaker(c, cx, cy, !sfx.muted) }
+
+    private fun drawVibrationItem(c: Canvas) =
         drawMenuItem(c, vibrationItem, if (haptics.enabled) "Vibration: On" else "Vibration: Off") { cx, cy ->
             drawVibration(c, cx, cy, haptics.enabled)
         }
+
+    private fun drawDropdown(c: Canvas) {
+        drawDropdownPanel(c, dropdown)
+
+        drawSoundItem(c, if (sfx.muted) "Unmute" else "Mute")
+        drawVibrationItem(c)
         drawMenuItem(c, pauseItem, "Pause") { cx, cy ->
             fill.color = theme.text
             c.drawRoundRect(cx - dp(7f), cy - dp(8f), cx - dp(2.5f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)

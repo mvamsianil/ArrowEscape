@@ -1,6 +1,7 @@
 package com.flyarrow.game
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
@@ -15,14 +16,18 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         game = GameView(this)
-        game.onExit = { finishAndRemoveTask() } // onPause saves the level first
+        game.onExit = ::exit
         game.onPrivacy = ::showPrivacyPolicy
         setContentView(game)
         hideSystemBars()
         if (Build.VERSION.SDK_INT >= 33) {
-            val back = BackHandler(this) { game.onBack() }
-            game.onBackNeededChanged = back::setEnabled
+            BackHandler.register(this) { game.onBack() }
         }
+    }
+
+    /** Closes the whole app, not only this screen. [onPause] saves the level first. */
+    private fun exit() {
+        getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
     }
 
     private fun showPrivacyPolicy() {
@@ -35,7 +40,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
-        game.onHostPause()
+        game.onHostPause(closing = isFinishing)
     }
 
     override fun onDestroy() {
@@ -70,10 +75,6 @@ class MainActivity : Activity() {
 
     /** Only called before Android 13. Later versions use [BackHandler]. */
     @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        if (!game.onBack()) {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
-        }
-    }
+    @Suppress("MissingSuperCall") // the game closes the app itself
+    override fun onBackPressed() = game.onBack()
 }
