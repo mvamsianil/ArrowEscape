@@ -1,0 +1,187 @@
+# Arrow Escape
+
+![Version](https://img.shields.io/badge/version-1.0.0-4ECDC4)
+![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
+
+A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off the board, but only if its path is clear. The levels are generated and can always be solved. The game has hearts, hints, star ratings and synthesized sound effects. It's written in pure Kotlin and uses no third-party libraries.
+
+**Current version: 1.0.0** · [Download the APK](releases/ArrowEscape-v1.0.0.apk)
+
+---
+
+## Screenshots
+
+| Main menu | Gameplay | Blocked move |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/01-menu.png" width="240"> | <img src="docs/screenshots/02-gameplay.png" width="240"> | <img src="docs/screenshots/03-blocked.png" width="240"> |
+| Pick any unlocked level | Each arrow flies the way it points | The blocker flashes red and you lose a heart |
+
+| Arrow escapes | In-game menu | Paused | Level cleared |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
+| A burst as the arrow leaves | Mute / Pause / Exit | Resume or exit | Stars depend on your mistakes |
+
+---
+
+## How to play
+
+1. Each tile on the board has an arrow pointing **up, down, left or right**.
+2. Tap an arrow. If nothing is between it and the edge of the board, it **flies away**.
+3. If another arrow is in the way, the move is **blocked**. The blocking arrow flashes red and you **lose a heart**.
+4. Clear every arrow to finish the level. You have **3 hearts** per level.
+
+**Stars:** 3 stars for no mistakes, 2 stars for one mistake, 1 star for two mistakes.
+
+**Hint** (3 per level) highlights an arrow you can tap safely. **Restart** resets the current level.
+
+### Sample play: level 1
+
+<img src="docs/screenshots/02-gameplay.png" width="220" align="right">
+
+Columns are numbered 1–4 from the left and rows 1–4 from the top:
+
+1. The red arrow at row 1, column 2 points **right** into an empty row. Tap it and it escapes.
+2. The teal arrow at row 2, column 4 points **left**, but the teal arrow at column 3 is in its way. Tapping column 4 first costs a heart (see the *Blocked move* screenshot). Tap **column 3 first**, then column 4.
+3. The two yellow **up** arrows in row 3 now have clear columns above them. Tap both.
+4. The red **right** arrow at row 3, column 4 is on the edge, so it escapes.
+5. The two purple **down** arrows in row 4 are on the bottom edge. Tap both and the level is **Cleared!**
+
+<br clear="right">
+
+---
+
+## Features
+
+- **Generated levels that can always be solved.** Each level comes from a fixed seed, so level *N* is always the same board. Boards grow from 4×4 up to 9×12 and get fuller and harder as you go.
+- **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
+- **Progress is saved.** Unlocked levels and your best stars per level are stored on the device.
+- **In-game menu (☰):**
+  - **Mute / Unmute** turns all sound effects off or on. The label shows the action you can take. The setting is saved.
+  - **Pause** shows a pause screen with Resume and Exit.
+  - **Exit** returns to the main menu.
+- **Auto-pause** when the app goes into the background.
+- **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow escapes (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
+- **Polish:** tiles pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and haptic feedback.
+- **Full-screen and notch-aware,** portrait layout.
+
+---
+
+## How levels are generated
+
+The generator builds each board **in reverse removal order**. Arrows are placed one at a time, and a new arrow can only face a direction whose path to the edge is **clear of every arrow already placed**.
+
+So if arrow **B** blocks arrow **A**, then B was placed *after* A. The "blocked by" relationship always points to a newer arrow, which means it can never form a loop. There is always at least one free arrow, and removing arrows never blocks anything new, so **the board can be solved from every state the player can reach**.
+
+Difficulty comes from:
+- **Board size:** columns = `4 + (level-1)/4` (max 9), and rows grow a little faster (max 12).
+- **Fill:** `50% + 2.5% per level` of the cells (max 90%).
+- **Long-path bias:** arrows tend to point along their longest clear path. Longer paths give later arrows more chances to block them, which creates longer chains of dependencies.
+
+---
+
+## Tech stack
+
+| | |
+|---|---|
+| Language | Kotlin 2.0.21 |
+| UI | One custom `View` drawn on a `Canvas`. No XML layouts, Compose or game engine. |
+| Audio | `SoundPool` playing WAV files generated at runtime |
+| Storage | `SharedPreferences` |
+| Dependencies | **None.** Only the Android framework and the Kotlin stdlib. |
+| Min SDK | 26 (Android 8.0) |
+| Target / Compile SDK | 34 (Android 14) |
+| Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
+| APK size | ~830 KB |
+
+## Project structure
+
+```
+app/src/main/
+├── AndroidManifest.xml
+├── java/com/arrowescape/game/
+│   ├── MainActivity.kt   # Full-screen activity; forwards back, pause and destroy events
+│   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
+│   ├── Board.kt          # Grid model, blocker check, level generator
+│   └── Sfx.kt            # Synthesized sound effects + mute state
+└── res/                  # Theme, colors, adaptive launcher icon (vector)
+docs/screenshots/         # README images
+releases/                 # Prebuilt APKs
+```
+
+---
+
+## Install the APK
+
+1. Download [`releases/ArrowEscape-v1.0.0.apk`](releases/ArrowEscape-v1.0.0.apk) to your Android phone (Android 8.0 or later).
+2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
+
+Or install it from a computer with USB debugging turned on:
+
+```bash
+adb install releases/ArrowEscape-v1.0.0.apk
+```
+
+> The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
+
+## Build from source
+
+**Requirements**
+- Android SDK with **Platform 34** (Android Studio installs this)
+- **JDK 17–21** to run Gradle
+
+> ⚠️ Recent Android Studio versions bundle **JDK 25**, which Gradle 8.9 can't run on. The build fails with an error that only shows a Java version string.
+> In Android Studio, go to **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK** and choose a JDK 17 or 21.
+> On the command line, set `JAVA_HOME` to a JDK 17 or 21.
+
+**Android Studio:** File → Open → select this folder → Run ▶.
+
+**Command line (Windows):**
+```powershell
+$env:JAVA_HOME = "C:\path\to\jdk-21"
+.\gradlew.bat assembleDebug
+# Output: app\build\outputs\apk\debug\ArrowEscape-v1.0.0-debug.apk
+```
+
+**Command line (macOS / Linux):**
+```bash
+export JAVA_HOME=/path/to/jdk-21
+./gradlew assembleDebug
+```
+
+`local.properties` (which holds your SDK path) is git-ignored. Android Studio creates it automatically. If you only use the command line, create it yourself:
+```
+sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
+```
+
+## Configuration
+
+| Setting | Where | Default |
+|---|---|---|
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `1.0.0` |
+| Hearts per level | `MAX_HEARTS` in `GameView.kt` | 3 |
+| Hints per level | `HINTS_PER_LEVEL` in `GameView.kt` | 3 |
+| Board size / fill / difficulty curve | `LevelGenerator.generate()` in `Board.kt` | see above |
+| Colors | `companion object` and `tileColor()` in `GameView.kt` | dark navy theme |
+| Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
+
+Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`.
+
+---
+
+## Changelog
+
+### 1.0.0 (2026-12-22)
+- First release.
+- Core arrow-escape gameplay with generated levels that can always be solved.
+- Hearts, hints, restart, 1–3 star ratings, saved progress, level select.
+- In-game menu with Mute/Unmute, Pause and Exit. Auto-pause when the app goes to the background.
+- Synthesized sound effects, haptics, animations and particles.
+
+## Roadmap
+
+- Release signing and a Play Store build (AAB)
+- Arrows that span several cells
+- Timed and move-limited challenge modes
+- Daily puzzle
+- Tablet and landscape layouts

@@ -1,0 +1,833 @@
+package com.arrowescape.game
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.os.Build
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.random.Random
+
+class GameView(context: Context) : View(context) {
+
+    private enum class State { MENU, PLAYING, WON, LOST }
+
+    private companion object {
+        const val MAX_HEARTS = 3
+        const val HINTS_PER_LEVEL = 3
+        val BG = Color.parseColor("#141A2E")
+        val PANEL = Color.parseColor("#1E2747")
+        val DOT = Color.parseColor("#2C3760")
+        val TEXT = Color.parseColor("#F4F1E8")
+        val MUTED = Color.parseColor("#8A93B8")
+        val GLYPH = Color.parseColor("#1B2238")
+        val DANGER = Color.parseColor("#FF4D5E")
+        val GOLD = Color.parseColor("#FFD166")
+        val ACCENT = Color.parseColor("#4ECDC4")
+    }
+
+    private fun tileColor(d: Dir) = when (d) {
+        Dir.RIGHT -> Color.parseColor("#FF6B6B")
+        Dir.LEFT -> Color.parseColor("#4ECDC4")
+        Dir.UP -> Color.parseColor("#FFD166")
+        Dir.DOWN -> Color.parseColor("#9B8CFF")
+    }
+
+    private fun shade(c: Int, f: Float) =
+        Color.rgb((Color.red(c) * f).toInt(), (Color.green(c) * f).toInt(), (Color.blue(c) * f).toInt())
+
+    // ---- persistent progress ----
+    private val prefs = context.getSharedPreferences("arrow_escape", Context.MODE_PRIVATE)
+    private var unlocked = prefs.getInt("unlocked", 1)
+    private var selectedLevel = unlocked
+
+    // ---- game state ----
+    private var state = State.MENU
+    private var level = 1
+    private var board: Board? = null
+    private var hearts = MAX_HEARTS
+    private var mistakes = 0
+    private var hintsLeft = HINTS_PER_LEVEL
+    private var earnedStars = 0
+    private var levelStart = 0L
+    private var stateChangedAt = 0L
+    private var menuOpen = false
+    private var paused = false
+
+    // ---- sound ----
+    private val sfx = Sfx(context).also { it.muted = prefs.getBoolean("muted", false) }
+
+    // ---- animation state ----
+    private class Flyer(val arrow: Arrow, val start: Long, val cx: Float, val cy: Float)
+    private class Particle(
+        var x: Float, var y: Float, var vx: Float, var vy: Float,
+        val color: Int, val born: Long, val life: Long, val size: Float
+    )
+    private class Deco(var x: Float, var y: Float, val dir: Dir, val speed: Float, val size: Float)
+
+    private val flyers = ArrayList<Flyer>()
+    private val particles = ArrayList<Particle>()
+    private val decos = ArrayList<Deco>()
+    private var shakeId = -1
+    private var shakeStart = 0L
+    private var flashId = -1
+    private var flashStart = 0L
+    private var hintId = -1
+    private var hintStart = 0L
+    private var lastFrame = 0L
+    private val fx = Random(SystemClock.uptimeMillis())
+
+    // ---- layout ----
+    private val dpScale = resources.displayMetrics.density
+    private fun dp(v: Float) = v * dpScale
+    private var safeTop = 0f
+    private var safeBottom = 0f
+    private var cell = 0f
+    private var boardLeft = 0f
+    private var boardTop = 0f
+    private val boardRect = RectF()
+    private val menuBtn = RectF()
+    private val hintBtn = RectF()
+    private val restartBtn = RectF()
+    private val playBtn = RectF()
+    private val prevBtn = RectF()
+    private val nextBtn = RectF()
+    private val overlayBtn = RectF()
+    private val overlayMenuBtn = RectF()
+    private val dropdown = RectF()
+    private val muteItem = RectF()
+    private val pauseItem = RectF()
+    private val exitItem = RectF()
+
+    // ---- paints & paths ----
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = GLYPH
+        style = Paint.Style.FILL_AND_STROKE
+        strokeJoin = Paint.Join.ROUND
+        strokeWidth = 5f
+    }
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        color = TEXT
+    }
+    private val tmpRect = RectF()
+    private val tmpPath = Path()
+
+    /** Right-pointing arrow in a 100×100 box centred on the origin. */
+    private val arrowPath = Path().apply {
+        moveTo(-26f, -7f); lineTo(4f, -7f); lineTo(4f, -20f); lineTo(27f, 0f)
+        lineTo(4f, 20f); lineTo(4f, 7f); lineTo(-26f, 7f); close()
+    }
+
+    init {
+        isFocusable = true
+    }
+
+    // =====================================================================
+    // Lifecycle / layout
+    // =====================================================================
+
+    override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
+        if (Build.VERSION.SDK_INT >= 28) {
+            insets.displayCutout?.let {
+                safeTop = it.safeInsetTop.toFloat()
+                safeBottom = it.safeInsetBottom.toFloat()
+            }
+            doLayout()
+        }
+        return super.onApplyWindowInsets(insets)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        doLayout()
+        seedDecos()
+    }
+
+    private fun doLayout() {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+
+        val hudBottom = safeTop + dp(84f)
+        val btnH = dp(56f)
+        val btnY = h - safeBottom - dp(28f) - btnH
+        val areaTop = hudBottom
+        val areaBottom = btnY - dp(16f)
+        val pad = dp(14f)
+
+        board?.let { b ->
+            cell = min((w - 2 * pad - dp(16f)) / b.cols, (areaBottom - areaTop - 2 * pad - dp(16f)) / b.rows)
+            boardLeft = (w - cell * b.cols) / 2f
+            boardTop = areaTop + (areaBottom - areaTop - cell * b.rows) / 2f
+            boardRect.set(
+                boardLeft - dp(10f), boardTop - dp(10f),
+                boardLeft + cell * b.cols + dp(10f), boardTop + cell * b.rows + dp(10f)
+            )
+        }
+
+        menuBtn.set(dp(16f), safeTop + dp(20f), dp(16f) + dp(48f), safeTop + dp(68f))
+        val rowH = dp(54f)
+        val ddTop = menuBtn.bottom + dp(10f)
+        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(210f), ddTop + rowH * 3 + dp(12f))
+        muteItem.set(dropdown.left, ddTop + dp(6f), dropdown.right, ddTop + dp(6f) + rowH)
+        pauseItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
+        exitItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
+
+        val bw = min(dp(160f), (w - dp(56f)) / 2f)
+        hintBtn.set(w / 2f - dp(8f) - bw, btnY, w / 2f - dp(8f), btnY + btnH)
+        restartBtn.set(w / 2f + dp(8f), btnY, w / 2f + dp(8f) + bw, btnY + btnH)
+
+        playBtn.set(w / 2f - dp(120f), h * 0.66f, w / 2f + dp(120f), h * 0.66f + dp(68f))
+        val selY = h * 0.54f
+        prevBtn.set(w / 2f - dp(140f), selY - dp(30f), w / 2f - dp(80f), selY + dp(30f))
+        nextBtn.set(w / 2f + dp(80f), selY - dp(30f), w / 2f + dp(140f), selY + dp(30f))
+
+        overlayBtn.set(w / 2f - dp(110f), h / 2f + dp(70f), w / 2f + dp(110f), h / 2f + dp(128f))
+        overlayMenuBtn.set(w / 2f - dp(110f), h / 2f + dp(140f), w / 2f + dp(110f), h / 2f + dp(184f))
+    }
+
+    private fun seedDecos() {
+        decos.clear()
+        if (width == 0) return
+        repeat(16) {
+            decos += Deco(
+                fx.nextFloat() * width, fx.nextFloat() * height,
+                Dir.entries.random(fx), dp(14f + fx.nextFloat() * 26f), dp(34f + fx.nextFloat() * 30f)
+            )
+        }
+    }
+
+    // =====================================================================
+    // Game flow
+    // =====================================================================
+
+    private fun startLevel(n: Int) {
+        level = n
+        board = LevelGenerator.generate(n)
+        hearts = MAX_HEARTS
+        mistakes = 0
+        hintsLeft = HINTS_PER_LEVEL
+        flyers.clear()
+        particles.clear()
+        shakeId = -1; flashId = -1; hintId = -1
+        state = State.PLAYING
+        menuOpen = false
+        paused = false
+        levelStart = SystemClock.uptimeMillis()
+        doLayout()
+        invalidate()
+    }
+
+    private fun win(now: Long) {
+        earnedStars = (MAX_HEARTS - mistakes).coerceIn(1, 3)
+        val e = prefs.edit()
+        if (level + 1 > unlocked) {
+            unlocked = level + 1
+            e.putInt("unlocked", unlocked)
+        }
+        if (earnedStars > prefs.getInt("stars_$level", 0)) e.putInt("stars_$level", earnedStars)
+        e.apply()
+        selectedLevel = unlocked
+        sfx.win()
+        state = State.WON
+        stateChangedAt = now
+        // celebratory confetti
+        val w = width.toFloat()
+        repeat(70) {
+            val c = tileColor(Dir.entries.random(fx))
+            particles += Particle(
+                w / 2f, height * 0.35f,
+                (fx.nextFloat() - 0.5f) * dp(900f), -dp(200f) - fx.nextFloat() * dp(700f),
+                c, now, 1400L + fx.nextLong(800L), dp(4f + fx.nextFloat() * 4f)
+            )
+        }
+    }
+
+    private fun tapBoard(x: Float, y: Float, now: Long) {
+        val b = board ?: return
+        val col = floor((x - boardLeft) / cell).toInt()
+        val row = floor((y - boardTop) / cell).toInt()
+        val a = b[col, row] ?: return
+        if (flyers.any { it.arrow === a }) return
+
+        val blocker = b.blocker(a)
+        if (blocker == null) {
+            b.remove(a)
+            val cx = boardLeft + cell * (col + 0.5f)
+            val cy = boardTop + cell * (row + 0.5f)
+            flyers += Flyer(a, now, cx, cy)
+            burst(cx, cy, tileColor(a.dir), now, 10)
+            if (hintId == a.id) hintId = -1
+            if (shakeId == a.id) shakeId = -1
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            sfx.pop()
+        } else {
+            shakeId = a.id; shakeStart = now
+            flashId = blocker.id; flashStart = now
+            hearts--
+            mistakes++
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            if (hearts > 0) sfx.blocked()
+            if (hearts <= 0) {
+                sfx.lose()
+                state = State.LOST
+                stateChangedAt = now
+            }
+        }
+    }
+
+    private fun useHint(now: Long) {
+        val b = board ?: return
+        if (hintsLeft <= 0 || hintId >= 0) return
+        val free = b.freeArrows().filter { a -> flyers.none { it.arrow === a } }
+        if (free.isEmpty()) return
+        hintId = free.random(fx).id
+        hintStart = now
+        hintsLeft--
+    }
+
+    private fun burst(cx: Float, cy: Float, color: Int, now: Long, n: Int) {
+        repeat(n) {
+            val ang = fx.nextFloat() * 2f * PI.toFloat()
+            val sp = dp(80f + fx.nextFloat() * 220f)
+            particles += Particle(cx, cy, cos(ang) * sp, sin(ang) * sp, color, now, 450L + fx.nextLong(250L), dp(2.5f + fx.nextFloat() * 3f))
+        }
+    }
+
+    /** Back press handling. Returns true when consumed. */
+    fun onBack(): Boolean {
+        if (state == State.MENU) return false
+        if (menuOpen) { menuOpen = false; invalidate(); return true }
+        if (paused) { paused = false; invalidate(); return true }
+        selectedLevel = if (state == State.WON) unlocked else level
+        state = State.MENU
+        menuOpen = false
+        paused = false
+        invalidate()
+        return true
+    }
+
+    /** Called when the app goes to the background: pause a level in progress. */
+    fun onHostPause() {
+        if (state == State.PLAYING && !paused) {
+            paused = true
+            menuOpen = false
+            invalidate()
+        }
+    }
+
+    fun release() = sfx.release()
+
+    private fun toggleMute() {
+        sfx.muted = !sfx.muted
+        prefs.edit().putBoolean("muted", sfx.muted).apply()
+        sfx.click()
+    }
+
+    private fun exitToMenu() {
+        selectedLevel = level
+        state = State.MENU
+        menuOpen = false
+        paused = false
+    }
+
+    // =====================================================================
+    // Input
+    // =====================================================================
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_UP) performClick()
+        if (e.actionMasked != MotionEvent.ACTION_DOWN) return true
+        val x = e.x
+        val y = e.y
+        val now = SystemClock.uptimeMillis()
+
+        when (state) {
+            State.MENU -> when {
+                playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
+                prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
+                nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
+            }
+            State.PLAYING -> when {
+                paused -> when {
+                    overlayBtn.contains(x, y) -> { sfx.click(); paused = false }
+                    overlayMenuBtn.contains(x, y) -> { sfx.click(); exitToMenu() }
+                }
+                menuOpen -> {
+                    menuOpen = false
+                    when {
+                        muteItem.contains(x, y) -> toggleMute()
+                        pauseItem.contains(x, y) -> { sfx.click(); paused = true }
+                        exitItem.contains(x, y) -> { sfx.click(); exitToMenu() }
+                    }
+                }
+                menuBtn.contains(x, y) -> { sfx.click(); menuOpen = true }
+                hintBtn.contains(x, y) -> { sfx.click(); useHint(now) }
+                restartBtn.contains(x, y) -> { sfx.click(); startLevel(level) }
+                else -> tapBoard(x, y, now)
+            }
+            State.WON, State.LOST -> if (now - stateChangedAt > 450) {
+                when {
+                    overlayBtn.contains(x, y) -> { sfx.click(); startLevel(if (state == State.WON) level + 1 else level) }
+                    overlayMenuBtn.contains(x, y) -> { sfx.click(); onBack() }
+                }
+            }
+        }
+        invalidate()
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    // =====================================================================
+    // Rendering
+    // =====================================================================
+
+    override fun onDraw(canvas: Canvas) {
+        val now = SystemClock.uptimeMillis()
+        val dt = if (lastFrame == 0L) 0.016f else ((now - lastFrame).coerceAtMost(50L)) / 1000f
+        lastFrame = now
+
+        canvas.drawColor(BG)
+        if (state == State.MENU) drawMenu(canvas, dt) else drawGame(canvas, now)
+        updateAndDrawParticles(canvas, now, dt)
+
+        if (needsAnimation(now)) postInvalidateOnAnimation() else lastFrame = 0L
+    }
+
+    private fun needsAnimation(now: Long): Boolean =
+        state == State.MENU || flyers.isNotEmpty() || particles.isNotEmpty() || (hintId >= 0 && !paused) ||
+            now - shakeStart < 500 || now - flashStart < 700 || now - levelStart < 1500 ||
+            now - stateChangedAt < 700
+
+    // ---------------- menu ----------------
+
+    private fun drawMenu(c: Canvas, dt: Float) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+
+        for (d in decos) {
+            d.x += d.dir.dx * d.speed * dt
+            d.y += d.dir.dy * d.speed * dt
+            val m = d.size
+            if (d.x < -m) d.x = w + m else if (d.x > w + m) d.x = -m
+            if (d.y < -m) d.y = h + m else if (d.y > h + m) d.y = -m
+            drawTile(c, d.dir, d.x, d.y, d.size, 0f, 40)
+        }
+
+        text.color = TEXT
+        text.textSize = dp(46f)
+        drawCentered(c, "ARROW", w / 2f, h * 0.24f)
+        text.color = GOLD
+        drawCentered(c, "ESCAPE", w / 2f, h * 0.24f + dp(54f))
+        text.color = MUTED
+        text.textSize = dp(15f)
+        drawCentered(c, "Tap an arrow to send it flying.", w / 2f, h * 0.24f + dp(104f))
+        drawCentered(c, "Blocked arrows cost a heart.", w / 2f, h * 0.24f + dp(126f))
+
+        // level selector
+        val selY = prevBtn.centerY()
+        text.color = TEXT
+        text.textSize = dp(28f)
+        drawCentered(c, "LEVEL $selectedLevel", w / 2f, selY)
+        drawChevron(c, prevBtn.centerX(), selY, -1, selectedLevel > 1)
+        drawChevron(c, nextBtn.centerX(), selY, 1, selectedLevel < unlocked)
+        val stars = prefs.getInt("stars_$selectedLevel", 0)
+        drawStars(c, w / 2f, selY + dp(36f), dp(9f), stars, 255)
+
+        drawButton(c, playBtn, if (selectedLevel < unlocked) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
+    }
+
+    private fun drawChevron(c: Canvas, cx: Float, cy: Float, side: Int, enabled: Boolean) {
+        stroke.color = if (enabled) TEXT else DOT
+        stroke.strokeWidth = dp(4f)
+        stroke.strokeCap = Paint.Cap.ROUND
+        stroke.strokeJoin = Paint.Join.ROUND
+        val s = dp(10f)
+        tmpPath.reset()
+        tmpPath.moveTo(cx - side * s * 0.5f, cy - s)
+        tmpPath.lineTo(cx + side * s * 0.5f, cy)
+        tmpPath.lineTo(cx - side * s * 0.5f, cy + s)
+        c.drawPath(tmpPath, stroke)
+    }
+
+    // ---------------- game ----------------
+
+    private fun drawGame(c: Canvas, now: Long) {
+        val b = board ?: return
+        val w = width.toFloat()
+
+        // HUD
+        fill.color = PANEL
+        c.drawRoundRect(menuBtn, dp(14f), dp(14f), fill)
+        stroke.color = TEXT
+        stroke.strokeWidth = dp(3f)
+        stroke.strokeCap = Paint.Cap.ROUND
+        val mx = menuBtn.centerX()
+        val my = menuBtn.centerY()
+        for (i in -1..1) c.drawLine(mx - dp(10f), my + i * dp(7f), mx + dp(10f), my + i * dp(7f), stroke)
+
+        text.color = TEXT
+        text.textSize = dp(24f)
+        drawCentered(c, "LEVEL $level", w / 2f, menuBtn.centerY() - dp(6f))
+        text.color = MUTED
+        text.textSize = dp(13f)
+        drawCentered(c, "${b.count} arrows left", w / 2f, menuBtn.centerY() + dp(16f))
+
+        for (i in 0 until MAX_HEARTS) {
+            val hx = w - dp(28f) - (MAX_HEARTS - 1 - i) * dp(30f)
+            val lostRecently = i == hearts && now - flashStart < 500
+            val s = dp(12f) * (if (lostRecently) 1f + 0.4f * sin((now - flashStart) / 500f * PI.toFloat()) else 1f)
+            drawHeart(c, hx, menuBtn.centerY(), s, if (i < hearts) DANGER else DOT)
+        }
+
+        // Board panel with a dot at each cell
+        fill.color = PANEL
+        c.drawRoundRect(boardRect, dp(18f), dp(18f), fill)
+        fill.color = DOT
+        for (y in 0 until b.rows) for (x in 0 until b.cols) {
+            c.drawCircle(boardLeft + cell * (x + 0.5f), boardTop + cell * (y + 0.5f), cell * 0.06f, fill)
+        }
+
+        // Arrows still on the board
+        for (a in b.arrows()) {
+            var cx = boardLeft + cell * (a.x + 0.5f)
+            var cy = boardTop + cell * (a.y + 0.5f)
+
+            // pop-in
+            val appearT = ((now - levelStart - (a.x + a.y) * 28L) / 320f).coerceIn(0f, 1f)
+            if (appearT <= 0f) continue
+            val scale = easeOutBack(appearT)
+
+            // bump toward the blocker when tapped while blocked
+            if (a.id == shakeId) {
+                val t = (now - shakeStart) / 380f
+                if (t < 1f) {
+                    val off = abs(sin(t * 2f * PI.toFloat())) * cell * 0.18f * (1f - t)
+                    cx += a.dir.dx * off
+                    cy += a.dir.dy * off
+                } else shakeId = -1
+            }
+
+            drawTile(c, a.dir, cx, cy, cell * scale, 0f, 255)
+
+            if (a.id == flashId) {
+                val t = (now - flashStart) / 650f
+                if (t < 1f) {
+                    stroke.color = DANGER
+                    stroke.alpha = ((1f - t) * 255).toInt()
+                    stroke.strokeWidth = dp(4f)
+                    val r = cell * (0.46f + 0.06f * t)
+                    tmpRect.set(cx - r, cy - r, cx + r, cy + r)
+                    c.drawRoundRect(tmpRect, cell * 0.16f, cell * 0.16f, stroke)
+                    stroke.alpha = 255
+                } else flashId = -1
+            }
+            if (a.id == hintId) {
+                val p = 0.5f + 0.5f * sin((now - hintStart) / 180f)
+                stroke.color = TEXT
+                stroke.alpha = (120 + 135 * p).toInt()
+                stroke.strokeWidth = dp(3f)
+                val r = cell * (0.47f + 0.04f * p)
+                tmpRect.set(cx - r, cy - r, cx + r, cy + r)
+                c.drawRoundRect(tmpRect, cell * 0.16f, cell * 0.16f, stroke)
+                stroke.alpha = 255
+            }
+        }
+
+        // Flying arrows
+        val it = flyers.iterator()
+        while (it.hasNext()) {
+            val f = it.next()
+            val t = (now - f.start) / 1000f
+            val v0 = cell * 7f
+            val acc = cell * 70f
+            val dist = v0 * t + 0.5f * acc * t * t
+            val fxp = f.cx + f.arrow.dir.dx * dist
+            val fyp = f.cy + f.arrow.dir.dy * dist
+            if (fxp < -cell || fxp > width + cell || fyp < -cell || fyp > height + cell) {
+                it.remove()
+                continue
+            }
+            // trail
+            for (k in 3 downTo 1) {
+                val tk = (t - k * 0.018f).coerceAtLeast(0f)
+                val dk = v0 * tk + 0.5f * acc * tk * tk
+                drawTile(c, f.arrow.dir, f.cx + f.arrow.dir.dx * dk, f.cy + f.arrow.dir.dy * dk, cell * (1f - k * 0.08f), 0f, 70 - k * 18)
+            }
+            drawTile(c, f.arrow.dir, fxp, fyp, cell, 0f, 255)
+        }
+
+        // Bottom buttons
+        drawButton(c, hintBtn, "HINT  $hintsLeft", if (hintsLeft > 0) GOLD else DOT, GLYPH, dp(18f))
+        drawButton(c, restartBtn, "RESTART", PANEL, TEXT, dp(18f))
+
+        if (state == State.PLAYING && b.count == 0 && flyers.isEmpty()) win(now)
+
+        if (state == State.WON || state == State.LOST) drawOverlay(c, now)
+        if (state == State.PLAYING && paused) drawPaused(c)
+        if (state == State.PLAYING && menuOpen) drawDropdown(c)
+    }
+
+    private fun drawDropdown(c: Canvas) {
+        fill.color = Color.BLACK
+        fill.alpha = 90
+        c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+        fill.alpha = 255
+        // shadow + panel
+        fill.color = Color.parseColor("#0C1020")
+        tmpRect.set(dropdown.left, dropdown.top + dp(5f), dropdown.right, dropdown.bottom + dp(5f))
+        c.drawRoundRect(tmpRect, dp(16f), dp(16f), fill)
+        fill.color = PANEL
+        c.drawRoundRect(dropdown, dp(16f), dp(16f), fill)
+        stroke.color = DOT
+        stroke.strokeWidth = dp(1.5f)
+        c.drawRoundRect(dropdown, dp(16f), dp(16f), stroke)
+
+        drawMenuItem(c, muteItem, if (sfx.muted) "Unmute" else "Mute") { cx, cy -> drawSpeaker(c, cx, cy, !sfx.muted) }
+        drawMenuItem(c, pauseItem, "Pause") { cx, cy ->
+            fill.color = TEXT
+            c.drawRoundRect(cx - dp(7f), cy - dp(8f), cx - dp(2.5f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
+            c.drawRoundRect(cx + dp(2.5f), cy - dp(8f), cx + dp(7f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
+        }
+        drawMenuItem(c, exitItem, "Exit") { cx, cy ->
+            stroke.color = TEXT
+            stroke.strokeWidth = dp(2.5f)
+            stroke.strokeCap = Paint.Cap.ROUND
+            stroke.strokeJoin = Paint.Join.ROUND
+            tmpPath.reset()
+            tmpPath.moveTo(cx + dp(1f), cy - dp(9f)); tmpPath.lineTo(cx - dp(8f), cy - dp(9f))
+            tmpPath.lineTo(cx - dp(8f), cy + dp(9f)); tmpPath.lineTo(cx + dp(1f), cy + dp(9f))
+            c.drawPath(tmpPath, stroke)
+            tmpPath.reset()
+            tmpPath.moveTo(cx - dp(3f), cy); tmpPath.lineTo(cx + dp(9f), cy)
+            tmpPath.moveTo(cx + dp(5f), cy - dp(4f)); tmpPath.lineTo(cx + dp(9f), cy); tmpPath.lineTo(cx + dp(5f), cy + dp(4f))
+            c.drawPath(tmpPath, stroke)
+        }
+    }
+
+    private inline fun drawMenuItem(c: Canvas, r: RectF, label: String, icon: (Float, Float) -> Unit) {
+        icon(r.left + dp(34f), r.centerY())
+        text.color = TEXT
+        text.textSize = dp(18f)
+        text.textAlign = Paint.Align.LEFT
+        c.drawText(label, r.left + dp(62f), r.centerY() - (text.ascent() + text.descent()) / 2f, text)
+        text.textAlign = Paint.Align.CENTER
+    }
+
+    private fun drawSpeaker(c: Canvas, cx: Float, cy: Float, on: Boolean) {
+        fill.color = TEXT
+        tmpPath.reset()
+        tmpPath.moveTo(cx - dp(10f), cy - dp(4f)); tmpPath.lineTo(cx - dp(5f), cy - dp(4f))
+        tmpPath.lineTo(cx + dp(1f), cy - dp(9f)); tmpPath.lineTo(cx + dp(1f), cy + dp(9f))
+        tmpPath.lineTo(cx - dp(5f), cy + dp(4f)); tmpPath.lineTo(cx - dp(10f), cy + dp(4f)); tmpPath.close()
+        c.drawPath(tmpPath, fill)
+        stroke.strokeWidth = dp(2.2f)
+        stroke.strokeCap = Paint.Cap.ROUND
+        if (on) {
+            stroke.color = TEXT
+            tmpRect.set(cx - dp(4f), cy - dp(6f), cx + dp(8f), cy + dp(6f))
+            c.drawArc(tmpRect, -50f, 100f, false, stroke)
+            tmpRect.set(cx - dp(7f), cy - dp(11f), cx + dp(13f), cy + dp(11f))
+            c.drawArc(tmpRect, -50f, 100f, false, stroke)
+        } else {
+            stroke.color = DANGER
+            c.drawLine(cx + dp(5f), cy - dp(5f), cx + dp(13f), cy + dp(5f), stroke)
+            c.drawLine(cx + dp(13f), cy - dp(5f), cx + dp(5f), cy + dp(5f), stroke)
+        }
+    }
+
+    private fun drawPaused(c: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        fill.color = Color.BLACK
+        fill.alpha = 190
+        c.drawRect(0f, 0f, w, h, fill)
+        fill.alpha = 255
+        tmpRect.set(w / 2f - dp(150f), h / 2f - dp(140f), w / 2f + dp(150f), h / 2f + dp(208f))
+        fill.color = PANEL
+        c.drawRoundRect(tmpRect, dp(24f), dp(24f), fill)
+
+        // big pause glyph
+        fill.color = ACCENT
+        val gy = h / 2f - dp(10f)
+        c.drawRoundRect(w / 2f - dp(22f), gy - dp(28f), w / 2f - dp(7f), gy + dp(28f), dp(4f), dp(4f), fill)
+        c.drawRoundRect(w / 2f + dp(7f), gy - dp(28f), w / 2f + dp(22f), gy + dp(28f), dp(4f), dp(4f), fill)
+
+        text.color = TEXT
+        text.textSize = dp(30f)
+        drawCentered(c, "PAUSED", w / 2f, h / 2f - dp(92f))
+        drawButton(c, overlayBtn, "RESUME", ACCENT, GLYPH, dp(20f))
+        text.color = MUTED
+        text.textSize = dp(16f)
+        drawCentered(c, "Exit", overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
+    }
+
+    private fun drawOverlay(c: Canvas, now: Long) {
+        val t = ((now - stateChangedAt - 150) / 350f).coerceIn(0f, 1f)
+        if (t <= 0f) return
+        val w = width.toFloat()
+        val h = height.toFloat()
+
+        fill.color = Color.BLACK
+        fill.alpha = (170 * t).toInt()
+        c.drawRect(0f, 0f, w, h, fill)
+        fill.alpha = 255
+
+        val lift = (1f - easeOutBack(t)) * dp(40f)
+        c.save()
+        c.translate(0f, lift)
+        val alpha = (255 * t).toInt()
+
+        tmpRect.set(w / 2f - dp(150f), h / 2f - dp(140f), w / 2f + dp(150f), h / 2f + dp(208f))
+        fill.color = PANEL
+        fill.alpha = alpha
+        c.drawRoundRect(tmpRect, dp(24f), dp(24f), fill)
+        fill.alpha = 255
+
+        text.textSize = dp(30f)
+        text.alpha = alpha
+        if (state == State.WON) {
+            text.color = GOLD; text.alpha = alpha
+            drawCentered(c, "CLEARED!", w / 2f, h / 2f - dp(92f))
+            text.color = MUTED; text.alpha = alpha; text.textSize = dp(15f)
+            drawCentered(c, "Level $level complete", w / 2f, h / 2f - dp(58f))
+            drawStars(c, w / 2f, h / 2f + dp(4f), dp(22f), earnedStars, alpha)
+        } else {
+            text.color = DANGER; text.alpha = alpha
+            drawCentered(c, "OUT OF HEARTS", w / 2f, h / 2f - dp(92f))
+            text.color = MUTED; text.alpha = alpha; text.textSize = dp(15f)
+            drawCentered(c, "Check an arrow's path", w / 2f, h / 2f - dp(50f))
+            drawCentered(c, "before you tap it.", w / 2f, h / 2f - dp(28f))
+            drawHeart(c, w / 2f, h / 2f + dp(16f), dp(20f), DOT)
+        }
+        text.alpha = 255
+
+        drawButton(c, overlayBtn, if (state == State.WON) "NEXT LEVEL" else "TRY AGAIN", ACCENT, GLYPH, dp(20f), alpha)
+        text.color = MUTED; text.textSize = dp(16f); text.alpha = alpha
+        drawCentered(c, "Menu", overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
+        text.alpha = 255
+        c.restore()
+    }
+
+    private fun updateAndDrawParticles(c: Canvas, now: Long, dt: Float) {
+        val it = particles.iterator()
+        while (it.hasNext()) {
+            val p = it.next()
+            val age = (now - p.born).toFloat() / p.life
+            if (age >= 1f) { it.remove(); continue }
+            p.vy += dp(900f) * dt
+            p.x += p.vx * dt
+            p.y += p.vy * dt
+            p.vx *= 0.98f
+            fill.color = p.color
+            fill.alpha = ((1f - age) * 255).toInt()
+            c.drawCircle(p.x, p.y, p.size * (1f - age * 0.5f), fill)
+        }
+        fill.alpha = 255
+    }
+
+    // ---------------- primitives ----------------
+
+    private fun drawTile(c: Canvas, dir: Dir, cx: Float, cy: Float, size: Float, extraRot: Float, alpha: Int) {
+        val half = size * 0.42f
+        val r = size * 0.16f
+        val base = tileColor(dir)
+        // 3D lip
+        fill.color = shade(base, 0.68f)
+        fill.alpha = alpha
+        tmpRect.set(cx - half, cy - half + size * 0.06f, cx + half, cy + half + size * 0.06f)
+        c.drawRoundRect(tmpRect, r, r, fill)
+        // face
+        fill.color = base
+        fill.alpha = alpha
+        tmpRect.set(cx - half, cy - half, cx + half, cy + half)
+        c.drawRoundRect(tmpRect, r, r, fill)
+        fill.alpha = 255
+        // glyph
+        glyph.alpha = alpha
+        c.save()
+        c.translate(cx, cy)
+        c.rotate(dir.angle + extraRot)
+        c.scale(size / 100f, size / 100f)
+        c.drawPath(arrowPath, glyph)
+        c.restore()
+        glyph.alpha = 255
+    }
+
+    private fun drawButton(c: Canvas, r: RectF, label: String, bg: Int, fg: Int, size: Float, alpha: Int = 255) {
+        fill.color = shade(bg, 0.7f)
+        fill.alpha = alpha
+        tmpRect.set(r.left, r.top + dp(4f), r.right, r.bottom + dp(4f))
+        c.drawRoundRect(tmpRect, r.height() / 2f, r.height() / 2f, fill)
+        fill.color = bg
+        fill.alpha = alpha
+        c.drawRoundRect(r, r.height() / 2f, r.height() / 2f, fill)
+        fill.alpha = 255
+        text.color = fg
+        text.alpha = alpha
+        text.textSize = size
+        drawCentered(c, label, r.centerX(), r.centerY())
+        text.alpha = 255
+    }
+
+    private fun drawCentered(c: Canvas, s: String, x: Float, y: Float) {
+        c.drawText(s, x, y - (text.ascent() + text.descent()) / 2f, text)
+    }
+
+    private fun drawHeart(c: Canvas, cx: Float, cy: Float, s: Float, color: Int) {
+        tmpPath.reset()
+        tmpPath.moveTo(cx, cy + s * 0.85f)
+        tmpPath.cubicTo(cx - s * 1.5f, cy - s * 0.1f, cx - s * 0.85f, cy - s * 1.25f, cx, cy - s * 0.45f)
+        tmpPath.cubicTo(cx + s * 0.85f, cy - s * 1.25f, cx + s * 1.5f, cy - s * 0.1f, cx, cy + s * 0.85f)
+        tmpPath.close()
+        fill.color = color
+        c.drawPath(tmpPath, fill)
+    }
+
+    private fun drawStars(c: Canvas, cx: Float, cy: Float, r: Float, filled: Int, alpha: Int) {
+        for (i in 0 until 3) {
+            val x = cx + (i - 1) * r * 2.6f
+            val y = cy - (if (i == 1) r * 0.35f else 0f)
+            tmpPath.reset()
+            for (k in 0 until 10) {
+                val rad = if (k % 2 == 0) r else r * 0.45f
+                val ang = (-PI / 2 + k * PI / 5).toFloat()
+                val px = x + cos(ang) * rad
+                val py = y + sin(ang) * rad
+                if (k == 0) tmpPath.moveTo(px, py) else tmpPath.lineTo(px, py)
+            }
+            tmpPath.close()
+            fill.color = if (i < filled) GOLD else DOT
+            fill.alpha = alpha
+            c.drawPath(tmpPath, fill)
+        }
+        fill.alpha = 255
+    }
+
+    private fun easeOutBack(t: Float): Float {
+        val c1 = 1.70158f
+        val c3 = c1 + 1f
+        val u = t - 1f
+        return 1f + c3 * u * u * u + c1 * u * u
+    }
+}
