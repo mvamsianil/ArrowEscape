@@ -2,7 +2,7 @@
 
 # Fly Arrow
 
-![Version](https://img.shields.io/badge/version-3.0.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.0.1-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,9 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-*Called Arrow Escape up to version 2.6.0.*
-
-**Current version: 3.0.0** · [Download the APK](releases/FlyArrow.v3.0.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.0.1** · [Download the APK](releases/FlyArrow.v3.0.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -23,7 +21,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | <img src="docs/screenshots/01-menu.png" width="240"> | <img src="docs/screenshots/02-gameplay.png" width="240"> | <img src="docs/screenshots/03-blocked.png" width="240"> |
 | Level, stars, difficulty · developer credits | Each arrow flies the way it points | The blocker flashes red and you lose a heart |
 
-| Arrow escapes | In-game menu | Paused | Level cleared |
+| Arrow flies off | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
 | A burst as the arrow leaves | Mute / Vibration / Pause / Skip / Main menu / Exit | Resume or exit | Stars depend on your mistakes |
@@ -78,7 +76,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
   - **Main menu** leaves the level and returns to the home screen.
   - **Exit** closes the app. The level is saved and comes back paused next time.
 - **Auto-pause** when the app goes into the background.
-- **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow escapes (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
+- **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow flies off (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
 - **Polish:** tiles pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and vibration for a wrong move or a cleared level.
 - **Developer credits and app version** at the bottom of the home screen.
 - **Custom app icon:** a coral arrow tile on navy. It's an adaptive icon on Android 8+, with PNG copies for every screen density.
@@ -168,13 +166,13 @@ releases/                 # Prebuilt APKs, one per version: FlyArrow.v<version>.
 
 ## Install the APK
 
-1. Download [`releases/FlyArrow.v3.0.0.apk`](releases/FlyArrow.v3.0.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/FlyArrow.v3.0.1.apk`](releases/FlyArrow.v3.0.1.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/FlyArrow.v3.0.0.apk
+adb install releases/FlyArrow.v3.0.1.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -195,7 +193,7 @@ adb install releases/FlyArrow.v3.0.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\FlyArrow.v3.0.0.apk
+# Output: app\build\outputs\apk\debug\FlyArrow.v3.0.1.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -219,8 +217,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.0.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `12` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.0.1` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `13` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -257,10 +255,13 @@ For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launch
 
 ## Changelog
 
+### 3.0.1 (2026-12-22)
+- Removed the last mentions of the game's old name. Nothing changes in the game itself.
+
 ### 3.0.0 (2026-12-22)
 - **New app ID:** `com.flyarrow.game`, to match the name Fly Arrow. The code package, saved data file and project name changed with it.
 - APKs are now named `FlyArrow.v<version>.apk`. The older ones in `releases/` were renamed too, but still install the old app.
-- **Breaking:** Android treats this as a new app. It installs next to Arrow Escape and starts at level 1.
+- **Breaking:** Android treats this as a new app. It installs next to the old one and starts at level 1.
 
 ### 2.7.0 (2026-12-22)
 - **The game is now called Fly Arrow,** in the launcher, on the home screen and in TalkBack. It installs as an update, so progress is kept.
@@ -327,7 +328,7 @@ For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launch
 
 ### 1.0.0 (2026-12-22)
 - First release.
-- Core arrow-escape gameplay with generated levels that can always be solved.
+- Core arrow puzzle gameplay with generated levels that can always be solved.
 - Hearts, hints, restart, 1–3 star ratings, saved progress, level select.
 - In-game menu with Mute/Unmute, Pause and Exit. Auto-pause when the app goes to the background.
 - Synthesized sound effects, haptics, animations and particles.

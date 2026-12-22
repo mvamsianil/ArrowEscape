@@ -4,8 +4,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "3.0.0"
-val appVersionCode = 12
+val appVersion = "3.0.1"
+val appVersionCode = 13
 
 android {
     namespace = "com.flyarrow.game"

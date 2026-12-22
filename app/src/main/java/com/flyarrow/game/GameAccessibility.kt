@@ -126,7 +126,7 @@ class GameAccessibility(
         event.setSource(view)
         view.parent?.requestSendAccessibilityEvent(view, event)
 
-        // If the focused item is gone (an arrow escaped, a menu closed), move to the nearest one
+        // If the focused item is gone (an arrow flew off, a menu closed), move to the nearest one
         // so the player keeps their place on the board.
         val old = focused ?: return
         val now = items()
