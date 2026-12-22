@@ -1,9 +1,6 @@
 package com.arrowescape.game
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -55,13 +52,14 @@ class GameView(context: Context) : View(context) {
         const val PLAY_ID = 5
         const val PREV_ID = 6
         const val NEXT_ID = 7
-        const val EMAIL_ID = 8
+        const val CREDITS_ID = 8
         const val MUTE_ID = 9
         const val PAUSE_ID = 10
         const val EXIT_ID = 11
         const val CLOSE_MENU_ID = 12
         const val OVERLAY_ID = 13
         const val OVERLAY_MENU_ID = 14
+        const val VIBRATION_ID = 15
         const val ARROW_ID = 1000
 
         const val DEVELOPER = "Vamsi"
@@ -126,6 +124,7 @@ class GameView(context: Context) : View(context) {
 
     // ---- sound ----
     private val sfx = Sfx(context).also { it.muted = prefs.getBoolean("muted", false) }
+    private val haptics = Haptics(context).also { it.enabled = prefs.getBoolean("vibration", true) }
 
     // ---- animation state ----
     private class Flyer(val arrow: Arrow, val start: Long, val cx: Float, val cy: Float)
@@ -165,9 +164,10 @@ class GameView(context: Context) : View(context) {
     private val nextBtn = RectF()
     private val overlayBtn = RectF()
     private val overlayMenuBtn = RectF()
-    private val emailRect = RectF()
+    private val creditsRect = RectF()
     private val dropdown = RectF()
     private val muteItem = RectF()
+    private val vibrationItem = RectF()
     private val pauseItem = RectF()
     private val exitItem = RectF()
 
@@ -266,9 +266,10 @@ class GameView(context: Context) : View(context) {
         menuBtn.set(dp(16f), safeTop + dp(20f), dp(16f) + dp(48f), safeTop + dp(68f))
         val rowH = dp(54f)
         val ddTop = menuBtn.bottom + dp(10f)
-        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(210f), ddTop + rowH * 3 + dp(12f))
+        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(210f), ddTop + rowH * 4 + dp(12f))
         muteItem.set(dropdown.left, ddTop + dp(6f), dropdown.right, ddTop + dp(6f) + rowH)
-        pauseItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
+        vibrationItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
+        pauseItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
         exitItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
 
         val bw = min(dp(160f), (w - dp(56f)) / 2f)
@@ -280,8 +281,8 @@ class GameView(context: Context) : View(context) {
         prevBtn.set(w / 2f - dp(140f), selY - dp(30f), w / 2f - dp(80f), selY + dp(30f))
         nextBtn.set(w / 2f + dp(80f), selY - dp(30f), w / 2f + dp(140f), selY + dp(30f))
 
-        val emailY = h - safeBottom - dp(34f)
-        emailRect.set(w / 2f - dp(150f), emailY - dp(20f), w / 2f + dp(150f), emailY + dp(20f))
+        val creditsY = h - safeBottom - dp(34f)
+        creditsRect.set(w / 2f - dp(150f), creditsY - dp(20f), w / 2f + dp(150f), creditsY + dp(20f))
 
         overlayBtn.set(w / 2f - dp(110f), h / 2f + dp(70f), w / 2f + dp(110f), h / 2f + dp(128f))
         overlayMenuBtn.set(w / 2f - dp(110f), h / 2f + dp(140f), w / 2f + dp(110f), h / 2f + dp(184f))
@@ -389,6 +390,7 @@ class GameView(context: Context) : View(context) {
         loadLevel(level + 1)
         selectedLevel = unlocked
         sfx.win()
+        haptics.win()
         state = State.WON
         stateChangedAt = now
         // celebratory confetti
@@ -422,7 +424,7 @@ class GameView(context: Context) : View(context) {
             burst(cx, cy, tileColor(a.dir), now, 10)
             if (hintId == a.id) hintId = -1
             if (shakeId == a.id) shakeId = -1
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            if (haptics.enabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
             sfx.pop()
             if (b.count > 0) announce("Escaped. ${arrowsLeft(b)}")
         } else {
@@ -430,7 +432,7 @@ class GameView(context: Context) : View(context) {
             flashId = blocker.id; flashStart = now
             hearts--
             mistakes++
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            haptics.wrong()
             if (hearts > 0) sfx.blocked()
             if (hearts <= 0) {
                 sfx.lose()
@@ -503,14 +505,11 @@ class GameView(context: Context) : View(context) {
         sfx.click()
     }
 
-    private fun openEmail() {
-        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$DEVELOPER_EMAIL"))
-            .putExtra(Intent.EXTRA_SUBJECT, "Arrow Escape feedback")
-        try {
-            context.startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            // No mail app installed; nothing to do.
-        }
+    private fun toggleVibration() {
+        haptics.enabled = !haptics.enabled
+        prefs.edit().putBoolean("vibration", haptics.enabled).apply()
+        sfx.click()
+        haptics.tick()
     }
 
     private fun exitToMenu() {
@@ -539,7 +538,6 @@ class GameView(context: Context) : View(context) {
                 playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
-                emailRect.contains(x, y) -> { sfx.click(); openEmail() }
             }
             State.PLAYING -> when {
                 paused -> when {
@@ -550,6 +548,7 @@ class GameView(context: Context) : View(context) {
                     menuOpen = false
                     when {
                         muteItem.contains(x, y) -> toggleMute()
+                        vibrationItem.contains(x, y) -> toggleVibration()
                         pauseItem.contains(x, y) -> { sfx.click(); paused = true }
                         exitItem.contains(x, y) -> { sfx.click(); exitToMenu() }
                     }
@@ -624,7 +623,10 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(NEXT_ID, "Next level", nextBtn, enabled = selectedLevel < unlocked)
             val play = if (selectedLevel < unlocked) "Replay" else "Play"
             items += A11yItem(PLAY_ID, "$play level $selectedLevel$label. $stars of 3 stars.", playBtn)
-            items += A11yItem(EMAIL_ID, "Email the developer, $DEVELOPER", emailRect)
+            items += A11yItem(
+                CREDITS_ID, "Developer: $DEVELOPER. Email: $DEVELOPER_EMAIL",
+                RectF(creditsRect.left, creditsRect.top - dp(24f), creditsRect.right, creditsRect.bottom), clickable = false
+            )
             return items
         }
 
@@ -647,6 +649,7 @@ class GameView(context: Context) : View(context) {
         if (menuOpen) {
             items += A11yItem(CLOSE_MENU_ID, "Close menu", menuBtn)
             items += A11yItem(MUTE_ID, if (sfx.muted) "Unmute" else "Mute", muteItem)
+            items += A11yItem(VIBRATION_ID, if (haptics.enabled) "Turn vibration off" else "Turn vibration on", vibrationItem)
             items += A11yItem(PAUSE_ID, "Pause", pauseItem)
             items += A11yItem(EXIT_ID, "Exit to main menu", exitItem)
             return items
@@ -731,10 +734,10 @@ class GameView(context: Context) : View(context) {
         drawButton(c, playBtn, if (selectedLevel < unlocked) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
 
         // Developer credits
-        val ey = emailRect.centerY()
+        val ey = creditsRect.centerY()
         fill.color = BG
         fill.alpha = 220
-        tmpRect.set(emailRect.left, ey - dp(46f), emailRect.right, emailRect.bottom + dp(4f))
+        tmpRect.set(creditsRect.left, ey - dp(46f), creditsRect.right, creditsRect.bottom + dp(4f))
         c.drawRoundRect(tmpRect, dp(14f), dp(14f), fill)
         fill.alpha = 255
         stroke.color = DOT
@@ -743,7 +746,6 @@ class GameView(context: Context) : View(context) {
         text.textSize = dp(14f)
         text.color = MUTED
         drawCentered(c, "Developer: $DEVELOPER", w / 2f, ey - dp(24f))
-        text.color = ACCENT
         drawCentered(c, "Email: $DEVELOPER_EMAIL", w / 2f, ey)
     }
 
@@ -916,6 +918,9 @@ class GameView(context: Context) : View(context) {
         c.drawRoundRect(dropdown, dp(16f), dp(16f), stroke)
 
         drawMenuItem(c, muteItem, if (sfx.muted) "Unmute" else "Mute") { cx, cy -> drawSpeaker(c, cx, cy, !sfx.muted) }
+        drawMenuItem(c, vibrationItem, if (haptics.enabled) "Vibration: On" else "Vibration: Off") { cx, cy ->
+            drawVibration(c, cx, cy, haptics.enabled)
+        }
         drawMenuItem(c, pauseItem, "Pause") { cx, cy ->
             fill.color = TEXT
             c.drawRoundRect(cx - dp(7f), cy - dp(8f), cx - dp(2.5f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
@@ -965,6 +970,23 @@ class GameView(context: Context) : View(context) {
             stroke.color = DANGER
             c.drawLine(cx + dp(5f), cy - dp(5f), cx + dp(13f), cy + dp(5f), stroke)
             c.drawLine(cx + dp(13f), cy - dp(5f), cx + dp(5f), cy + dp(5f), stroke)
+        }
+    }
+
+    /** A phone with waves on both sides, or crossed out when vibration is off. */
+    private fun drawVibration(c: Canvas, cx: Float, cy: Float, on: Boolean) {
+        stroke.color = TEXT
+        stroke.strokeWidth = dp(2.2f)
+        stroke.strokeCap = Paint.Cap.ROUND
+        c.drawRoundRect(cx - dp(5f), cy - dp(9f), cx + dp(5f), cy + dp(9f), dp(2f), dp(2f), stroke)
+        if (on) {
+            for (side in intArrayOf(-1, 1)) {
+                c.drawLine(cx + side * dp(9f), cy - dp(5f), cx + side * dp(9f), cy + dp(5f), stroke)
+                c.drawLine(cx + side * dp(13f), cy - dp(2.5f), cx + side * dp(13f), cy + dp(2.5f), stroke)
+            }
+        } else {
+            stroke.color = DANGER
+            c.drawLine(cx - dp(11f), cy - dp(10f), cx + dp(11f), cy + dp(10f), stroke)
         }
     }
 
