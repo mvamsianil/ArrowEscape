@@ -6,8 +6,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "3.3.0"
-val appVersionCode = 16
+val appVersion = "3.3.1"
+val appVersionCode = 17
 
 // The release key lives outside the project, so it can't end up on GitHub. See "Release signing" in the README.
 val signingDir = File(System.getProperty("user.home"), ".flyarrow")

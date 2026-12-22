@@ -2,7 +2,7 @@
 
 # Fly Arrow
 
-![Version](https://img.shields.io/badge/version-3.3.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.3.1-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.3.0** · [Download the APK](releases/FlyArrow.v3.3.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.3.1** · [Download the APK](releases/FlyArrow.v3.3.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -168,13 +168,13 @@ releases/                 # Prebuilt APKs, one per version: FlyArrow.v<version>.
 
 ## Install the APK
 
-1. Download [`releases/FlyArrow.v3.3.0.apk`](releases/FlyArrow.v3.3.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/FlyArrow.v3.3.1.apk`](releases/FlyArrow.v3.3.1.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/FlyArrow.v3.3.0.apk
+adb install releases/FlyArrow.v3.3.1.apk
 ```
 
 > From 3.1.0 the APK is signed with the release key. Fly Arrow 3.0.0 and 3.0.1 were signed with a debug key, so uninstall those first. Android reports a conflict otherwise.
@@ -195,7 +195,7 @@ adb install releases/FlyArrow.v3.3.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\FlyArrow.v3.3.0.apk
+# Output: app\build\outputs\apk\release\FlyArrow.v3.3.1.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -246,8 +246,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.3.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `16` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.3.1` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `17` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -283,6 +283,9 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.3.1 (2026-12-22)
+- New Play Store banner that matches the app icon. Nothing changes in the game itself.
 
 ### 3.3.0 (2026-12-22)
 - **New app icon:** a gold arrow taking off with teal trails. It also supports themed icons on Android 13+.
