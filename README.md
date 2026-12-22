@@ -1,8 +1,9 @@
-<img src="docs/icon-512.png" width="96" align="left" alt="Arrow Escape icon">
+<img src="app/src/test/.../LevelGeneratorTest.kt  # Solvability, determinism, difficulty-curve tests
+docs/icon-512.png" width="96" align="left" alt="Arrow Escape icon">
 
 # Arrow Escape
 
-![Version](https://img.shields.io/badge/version-1.1.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-1.2.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +11,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 1.1.0** · [Download the APK](releases/ArrowEscape.v1.1.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 1.2.0** · [Download the APK](releases/ArrowEscape.v1.2.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -19,12 +20,17 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | Main menu | Gameplay | Blocked move |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/01-menu.png" width="240"> | <img src="docs/screenshots/02-gameplay.png" width="240"> | <img src="docs/screenshots/03-blocked.png" width="240"> |
-| Pick a level · developer credits at the bottom | Each arrow flies the way it points | The blocker flashes red and you lose a heart |
+| Level, stars, difficulty · developer credits | Each arrow flies the way it points | The blocker flashes red and you lose a heart |
 
 | Arrow escapes | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
 | A burst as the arrow leaves | Mute / Pause / Exit | Resume or exit | Stars depend on your mistakes |
+
+| Hard level (level 20) |
+|:---:|
+| <img src="docs/screenshots/08-hard-level.png" width="240"> |
+| 52 arrows; a 14-round chain of dependencies |
 
 ---
 
@@ -58,6 +64,7 @@ Columns are numbered 1–4 from the left and rows 1–4 from the top:
 ## Features
 
 - **Generated levels that can always be solved.** Each level comes from a fixed seed, so level *N* is always the same board. Boards grow from 4×4 up to 9×12 and get fuller and harder as you go.
+- **A rising difficulty curve.** Each level is built to need a target number of solving rounds, and is labelled **Easy**, **Medium**, **Hard** or **Expert** on the menu and in the game.
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
 - **Progress is saved.** Unlocked levels and your best stars per level are stored on the device.
 - **In-game menu (☰):**
@@ -79,10 +86,43 @@ The generator builds each board **in reverse removal order**. Arrows are placed 
 
 So if arrow **B** blocks arrow **A**, then B was placed *after* A. The "blocked by" relationship always points to a newer arrow, which means it can never form a loop. There is always at least one free arrow, and removing arrows never blocks anything new, so **the board can be solved from every state the player can reach**.
 
-Difficulty comes from:
+### Measuring difficulty
+
+A board's difficulty is measured by solving a copy of it. In each **round**, every arrow that is currently free is removed:
+
+- **Rounds:** the number of rounds needed to clear the board. This is the length of the longest chain of dependencies (C must go before B, which must go before A). It's the main difficulty measure.
+- **Free at start:** how many arrows are safe to tap at the beginning. A lower share means more traps.
+
+| Rounds | Label |
+|---|---|
+| ≤ 3 | Easy |
+| 4–7 | Medium |
+| 8–14 | Hard |
+| 15+ | Expert |
+
+### Building long chains (v1.2.0)
+
+While building a board, the generator records for each empty cell how long a chain of arrows would end up waiting for an arrow placed there. With probability `chainBias` (which grows with the level), the next arrow goes on the cell with the **longest waiting chain**. That makes the chain one step longer. Otherwise a random cell is used, which keeps boards varied.
+
+For every level, **16 candidate boards** are built from the level's seed. The generator keeps the one whose round count is closest to the target, `3 + (level-1)/2`. Ties go to the board with the fewest arrows that are safe at the start.
+
+Other settings:
 - **Board size:** columns = `4 + (level-1)/4` (max 9), and rows grow a little faster (max 12).
 - **Fill:** `50% + 2.5% per level` of the cells (max 90%).
-- **Long-path bias:** arrows tend to point along their longest clear path. Longer paths give later arrows more chances to block them, which creates longer chains of dependencies.
+- **Chain bias:** `10% + 3.5% per level` (max 85%).
+- **Long-path bias:** arrows tend to point along their longest clear path. Longer paths give later arrows more chances to block them.
+
+| Level | Board | Arrows | Rounds (target) | Free at start | Label | Rounds before v1.2.0 |
+|---|---|---|---|---|---|---|
+| 1 | 4×4 | 8 | 3 (3) | 3 | Easy | 2 |
+| 5 | 5×5 | 15 | 5 (5) | 6 | Medium | 3 |
+| 10 | 6×7 | 31 | 7 (7) | 10 | Medium | 5 |
+| 15 | 7×9 | 43 | 10 (10) | 19 | Hard | 7 |
+| 20 | 8×11 | 52 | 14 (12) | 21 | Hard | 6 |
+| 30 | 9×12 | 67 | 19 (17) | 29 | Expert | 7 |
+| 50 | 9×12 | 69 | 27 (27) | 23 | Expert | 7 |
+
+Before v1.2.0, difficulty stopped rising at about 7 rounds. Now it keeps rising with the level.
 
 ---
 
@@ -98,6 +138,7 @@ Difficulty comes from:
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 34 (Android 14) |
 | Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
+| Tests | JUnit 4: level generator tests (`app/src/test`) |
 | APK size | ~850 KB |
 
 ## Project structure
@@ -108,9 +149,10 @@ app/src/main/
 ├── java/com/arrowescape/game/
 │   ├── MainActivity.kt   # Full-screen activity; forwards back, pause and destroy events
 │   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
-│   ├── Board.kt          # Grid model, blocker check, level generator
+│   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
 │   └── Sfx.kt            # Synthesized sound effects + mute state
 └── res/                  # Theme, colors, launcher icon (adaptive vector + PNG per density)
+app/src/test/.../LevelGeneratorTest.kt  # Solvability, determinism, difficulty-curve tests
 docs/icon-512.png         # 512×512 icon (store listing / README)
 docs/screenshots/         # README images
 releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<version>.apk
@@ -120,13 +162,13 @@ releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<versio
 
 ## Install the APK
 
-1. Download [`releases/ArrowEscape.v1.1.0.apk`](releases/ArrowEscape.v1.1.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/ArrowEscape.v1.2.0.apk`](releases/ArrowEscape.v1.2.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/ArrowEscape.v1.1.0.apk
+adb install releases/ArrowEscape.v1.2.0.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -147,7 +189,7 @@ adb install releases/ArrowEscape.v1.1.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\ArrowEscape.v1.1.0.apk
+# Output: app\build\outputs\apk\debug\ArrowEscape.v1.2.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -155,6 +197,12 @@ $env:JAVA_HOME = "C:\path\to\jdk-21"
 export JAVA_HOME=/path/to/jdk-21
 ./gradlew assembleDebug
 ```
+
+**Run the tests:**
+```bash
+./gradlew testDebugUnitTest      # Windows: .\gradlew.bat testDebugUnitTest
+```
+The tests check that levels 1–300 can all be solved, that levels are the same every time, that tapping free arrows in a random order never gets stuck (levels 1–120), and that difficulty rises with the level. They also print the difficulty table above.
 
 `local.properties` (which holds your SDK path) is git-ignored. Android Studio creates it automatically. If you only use the command line, create it yourself:
 ```
@@ -165,12 +213,15 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `1.1.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `2` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `1.2.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `3` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Hearts per level | `MAX_HEARTS` in `GameView.kt` | 3 |
 | Hints per level | `HINTS_PER_LEVEL` in `GameView.kt` | 3 |
-| Board size / fill / difficulty curve | `LevelGenerator.generate()` in `Board.kt` | see above |
+| Board size / fill / chain bias | `LevelGenerator.generate()` in `Board.kt` | see above |
+| Target rounds per level | `LevelGenerator.targetRounds()` in `Board.kt` | `3 + (level-1)/2` |
+| Candidates per level | `CANDIDATES` in `Board.kt` | 16 |
+| Difficulty labels | `Difficulty.label` in `Board.kt` | ≤3 / ≤7 / ≤14 / 15+ |
 | Colors | `companion object` and `tileColor()` in `GameView.kt` | dark navy theme |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
@@ -201,6 +252,12 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 1.2.0 (2026-12-22)
+- **Harder puzzles.** The generator now builds long chains of dependencies on purpose, and picks the best of 16 candidate boards to match a difficulty target that rises with the level. Late levels need up to 4× more solving rounds than before.
+- **Difficulty labels** (Easy / Medium / Hard / Expert) on the menu's level selector and in the in-game header.
+- **Unit tests** for the generator: every level can be solved, levels are the same every time, random play never gets stuck, and difficulty rises with the level.
+- Note: the boards for every level number are new. Unlocked levels and earned stars are kept.
 
 ### 1.1.0 (2026-12-22)
 - Developer credits (name and a tappable email) at the bottom of the home screen.

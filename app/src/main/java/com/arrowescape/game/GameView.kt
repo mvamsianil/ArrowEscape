@@ -63,6 +63,8 @@ class GameView(context: Context) : View(context) {
     private var state = State.MENU
     private var level = 1
     private var board: Board? = null
+    private var difficulty: Difficulty? = null
+    private val menuDifficulty = HashMap<Int, String>()
     private var hearts = MAX_HEARTS
     private var mistakes = 0
     private var hintsLeft = HINTS_PER_LEVEL
@@ -228,7 +230,7 @@ class GameView(context: Context) : View(context) {
 
     private fun startLevel(n: Int) {
         level = n
-        board = LevelGenerator.generate(n)
+        board = LevelGenerator.generate(n).also { difficulty = it.analyze() }
         hearts = MAX_HEARTS
         mistakes = 0
         hintsLeft = HINTS_PER_LEVEL
@@ -473,6 +475,12 @@ class GameView(context: Context) : View(context) {
         drawChevron(c, nextBtn.centerX(), selY, 1, selectedLevel < unlocked)
         val stars = prefs.getInt("stars_$selectedLevel", 0)
         drawStars(c, w / 2f, selY + dp(36f), dp(9f), stars, 255)
+        val label = menuDifficulty.getOrPut(selectedLevel) {
+            LevelGenerator.generate(selectedLevel).analyze()?.label ?: ""
+        }
+        text.textSize = dp(13f)
+        text.color = difficultyColor(label)
+        drawCentered(c, label.uppercase(), w / 2f, selY + dp(64f))
 
         drawButton(c, playBtn, if (selectedLevel < unlocked) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
 
@@ -491,6 +499,14 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, "Developer: $DEVELOPER", w / 2f, ey - dp(24f))
         text.color = ACCENT
         drawCentered(c, "Email: $DEVELOPER_EMAIL", w / 2f, ey)
+    }
+
+    private fun difficultyColor(label: String) = when (label) {
+        "Easy" -> ACCENT
+        "Medium" -> GOLD
+        "Hard" -> Color.parseColor("#FF9F43")
+        "Expert" -> DANGER
+        else -> MUTED
     }
 
     private fun drawChevron(c: Canvas, cx: Float, cy: Float, side: Int, enabled: Boolean) {
@@ -527,7 +543,21 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, "LEVEL $level", w / 2f, menuBtn.centerY() - dp(6f))
         text.color = MUTED
         text.textSize = dp(13f)
-        drawCentered(c, "${b.count} arrows left", w / 2f, menuBtn.centerY() + dp(16f))
+        val label = difficulty?.label
+        val sub = if (label != null) "${b.count} arrows left  ·  " else "${b.count} arrows left"
+        if (label != null) {
+            // Draw "N arrows left · " in grey and the difficulty in its own colour, centred together.
+            val full = sub + label
+            val startX = w / 2f - text.measureText(full) / 2f
+            text.textAlign = Paint.Align.LEFT
+            val baseY = menuBtn.centerY() + dp(16f) - (text.ascent() + text.descent()) / 2f
+            c.drawText(sub, startX, baseY, text)
+            text.color = difficultyColor(label)
+            c.drawText(label, startX + text.measureText(sub), baseY, text)
+            text.textAlign = Paint.Align.CENTER
+        } else {
+            drawCentered(c, sub, w / 2f, menuBtn.centerY() + dp(16f))
+        }
 
         for (i in 0 until MAX_HEARTS) {
             val hx = w - dp(28f) - (MAX_HEARTS - 1 - i) * dp(30f)

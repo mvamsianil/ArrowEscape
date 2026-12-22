@@ -4,8 +4,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "1.1.0"
-val appVersionCode = 2
+val appVersion = "1.2.0"
+val appVersionCode = 3
 
 android {
     namespace = "com.arrowescape.game"
@@ -40,5 +40,15 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+}
+
+tasks.withType<Test> {
+    testLogging {
+        showStandardStreams = true
     }
 }
