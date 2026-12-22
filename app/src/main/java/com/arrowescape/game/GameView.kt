@@ -45,15 +45,6 @@ class GameView(context: Context) : View(context) {
     private companion object {
         const val MAX_HEARTS = 3
         const val TOTAL = LevelGenerator.TOTAL_LEVELS
-        val BG = Color.parseColor("#141A2E")
-        val PANEL = Color.parseColor("#1E2747")
-        val DOT = Color.parseColor("#2C3760")
-        val TEXT = Color.parseColor("#F4F1E8")
-        val MUTED = Color.parseColor("#8A93B8")
-        val GLYPH = Color.parseColor("#1B2238")
-        val DANGER = Color.parseColor("#FF4D5E")
-        val GOLD = Color.parseColor("#FFD166")
-        val ACCENT = Color.parseColor("#4ECDC4")
         const val SAVED_GAME = "game"
         /** Levels that can be skipped at a time. Clearing a skipped one gives the skip back. */
         const val MAX_SKIPS = 3
@@ -86,6 +77,9 @@ class GameView(context: Context) : View(context) {
         const val PREV_PAGE_ID = 20
         const val NEXT_PAGE_ID = 21
         const val DAILY_ID = 22
+        const val THEME_ID = 23
+        /** Holding an arrow this long shows its path instead of tapping it. */
+        const val HOLD_MS = 350L
         const val ARROW_ID = 1000
         const val LEVEL_ID = 2000 // + level number
 
@@ -93,18 +87,12 @@ class GameView(context: Context) : View(context) {
         const val DEVELOPER_EMAIL = "mvamsianil@gmail.com"
     }
 
-    private fun tileColor(d: Dir) = when (d) {
-        Dir.RIGHT -> Color.parseColor("#FF6B6B")
-        Dir.LEFT -> Color.parseColor("#4ECDC4")
-        Dir.UP -> Color.parseColor("#FFD166")
-        Dir.DOWN -> Color.parseColor("#9B8CFF")
-    }
-
     private fun shade(c: Int, f: Float) =
         Color.rgb((Color.red(c) * f).toInt(), (Color.green(c) * f).toInt(), (Color.blue(c) * f).toInt())
 
     // ---- persistent progress ----
     private val prefs = context.getSharedPreferences("arrow_escape", Context.MODE_PRIVATE)
+    private var theme = Theme.named(prefs.getString("theme", null))
     private var unlocked = prefs.getInt("unlocked", 1).coerceIn(1, TOTAL)
     /** Best stars per level, 0 if it hasn't been cleared. Index 0 is unused. */
     private val stars = IntArray(TOTAL + 1) { prefs.getInt("stars_$it", 0) }
@@ -246,6 +234,7 @@ class GameView(context: Context) : View(context) {
     private val zoomBtn = RectF()
     private val levelsBtn = RectF()
     private val dailyBtn = RectF()
+    private val themeBtn = RectF()
     private val prevPageBtn = RectF()
     private val nextPageBtn = RectF()
     private val pageArea = RectF()
@@ -260,7 +249,7 @@ class GameView(context: Context) : View(context) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = GLYPH
+        color = Theme.GLYPH
         style = Paint.Style.FILL_AND_STROKE
         strokeJoin = Paint.Join.ROUND
         strokeWidth = 5f
@@ -268,7 +257,7 @@ class GameView(context: Context) : View(context) {
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        color = TEXT
+        color = theme.text
     }
     private val tmpRect = RectF()
     private val tmpPath = Path()
@@ -359,6 +348,7 @@ class GameView(context: Context) : View(context) {
         hintBtn.set(w / 2f - dp(8f) - bw, btnY, w / 2f - dp(8f), btnY + btnH)
         restartBtn.set(w / 2f + dp(8f), btnY, w / 2f + dp(8f) + bw, btnY + btnH)
 
+        themeBtn.set(w - dp(16f + 150f), safeTop + dp(20f), w - dp(16f), safeTop + dp(60f))
         zoomBtn.set(menuBtn.left, menuBtn.bottom + dp(5f), menuBtn.right, menuBtn.bottom + dp(43f))
 
         val creditsY = h - safeBottom - dp(50f)
@@ -522,7 +512,7 @@ class GameView(context: Context) : View(context) {
         // celebratory confetti
         val w = width.toFloat()
         repeat(70) {
-            val c = tileColor(Dir.entries.random(fx))
+            val c = theme.tile(Dir.entries.random(fx))
             particles += Particle(
                 w / 2f, height * 0.35f,
                 (fx.nextFloat() - 0.5f) * dp(900f), -dp(200f) - fx.nextFloat() * dp(700f),
@@ -580,11 +570,12 @@ class GameView(context: Context) : View(context) {
     /** Boards with small tiles always show the zoom button. */
     private fun showZoom() = camera.zoom > 1f || (board?.cols ?: 0) >= 10
 
+    private fun arrowAt(x: Float, y: Float): Arrow? =
+        board?.get(floor((x - boardLeft) / cell).toInt(), floor((y - boardTop) / cell).toInt())
+
     private fun tapBoard(x: Float, y: Float, now: Long) {
         val b = board ?: return
-        val col = floor((x - boardLeft) / cell).toInt()
-        val row = floor((y - boardTop) / cell).toInt()
-        val a = b[col, row] ?: return
+        val a = arrowAt(x, y) ?: return
         if (flyers.any { it.arrow === a }) return
 
         val blocker = b.blocker(a)
@@ -592,7 +583,7 @@ class GameView(context: Context) : View(context) {
             b.remove(a)
             syncClock()
             flyers += Flyer(a, now)
-            burst(boardLeft + cell * (col + 0.5f), boardTop + cell * (row + 0.5f), tileColor(a.dir), now, 10)
+            burst(boardLeft + cell * (a.x + 0.5f), boardTop + cell * (a.y + 0.5f), theme.tile(a.dir), now, 10)
             if (hintId == a.id) hintId = -1
             if (shakeId == a.id) shakeId = -1
             if (haptics.enabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -659,6 +650,7 @@ class GameView(context: Context) : View(context) {
     /** Called when the app goes to the background: pause and store a level in progress. */
     fun onHostPause() {
         pendingLevel = 0
+        hideGuide()
         confirm = null
         if (state == State.PLAYING && !paused) {
             paused = true
@@ -686,6 +678,12 @@ class GameView(context: Context) : View(context) {
         prefs.edit().putBoolean("vibration", haptics.enabled).apply()
         sfx.click()
         haptics.tick()
+    }
+
+    private fun changeTheme() {
+        theme = theme.next()
+        prefs.edit().putString("theme", theme.name).apply()
+        announce("Theme: ${theme.label}")
     }
 
     private fun ask(c: Confirm) {
@@ -718,6 +716,23 @@ class GameView(context: Context) : View(context) {
     private var span = 0f
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
 
+    /** The arrow being held down, whose path is shown. */
+    private var guide: Arrow? = null
+    private val showGuide = Runnable {
+        val at = downs.values.singleOrNull()
+        if (at == null || dragging || gesture != Gesture.BOARD || !boardActive()) return@Runnable
+        guide = arrowAt(at.x, at.y) ?: return@Runnable
+        haptics.tick()
+        invalidate()
+    }
+
+    private fun hideGuide() {
+        removeCallbacks(showGuide)
+        if (guide == null) return
+        guide = null
+        invalidate()
+    }
+
     private fun boardActive() =
         pendingLevel == 0 && state == State.PLAYING && !paused && confirm == null && !menuOpen
 
@@ -738,12 +753,15 @@ class GameView(context: Context) : View(context) {
                 downs.clear()
                 downs[e.getPointerId(i)] = PointF(e.x, e.y)
                 if (gesture == Gesture.NONE) handleTap(e.x, e.y)
+                hideGuide()
+                if (gesture == Gesture.BOARD) postDelayed(showGuide, HOLD_MS)
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                removeCallbacks(showGuide)
                 downs[e.getPointerId(i)] = PointF(e.getX(i), e.getY(i))
                 trackFingers(e)
             }
-            MotionEvent.ACTION_MOVE -> if (gesture == Gesture.BOARD) dragBoard(e)
+            MotionEvent.ACTION_MOVE -> if (gesture == Gesture.BOARD && guide == null) dragBoard(e)
             MotionEvent.ACTION_POINTER_UP -> {
                 liftFinger(e.getPointerId(i))
                 trackFingers(e, lifted = i)
@@ -760,7 +778,10 @@ class GameView(context: Context) : View(context) {
                 if (dragging) a11y.contentChanged()
                 gesture = Gesture.NONE
             }
-            MotionEvent.ACTION_CANCEL -> gesture = Gesture.NONE
+            MotionEvent.ACTION_CANCEL -> {
+                gesture = Gesture.NONE
+                hideGuide()
+            }
         }
         return true
     }
@@ -769,6 +790,11 @@ class GameView(context: Context) : View(context) {
 
     private fun liftFinger(id: Int) {
         val at = downs.remove(id) ?: return
+        removeCallbacks(showGuide)
+        if (guide != null) { // it was held to look, not tapped
+            if (downs.isEmpty()) hideGuide()
+            return
+        }
         val active = if (gesture == Gesture.BOARD) boardActive() && playArea.contains(at.x, at.y) else gesture == Gesture.PAGES
         if (active && !dragging) handleTap(at.x, at.y)
     }
@@ -813,6 +839,7 @@ class GameView(context: Context) : View(context) {
                 playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
+                themeBtn.contains(x, y) -> { sfx.click(); changeTheme() }
                 dailyBtn.contains(x, y) -> { sfx.click(); startLevel(Daily.level(Daily.today())) }
                 levelsBtn.contains(x, y) -> { sfx.click(); openLevels() }
             }
@@ -954,6 +981,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(
                 PLAY_ID, "$play level $selectedLevel of $TOTAL, ${tier.label}$lives. $stars of 3 stars. $best", playBtn
             )
+            items += A11yItem(THEME_ID, "Theme: ${theme.label}. Change theme", themeBtn)
             items += A11yItem(DAILY_ID, "Daily puzzle. ${dailyDetail()}", dailyBtn)
             items += A11yItem(LEVELS_ID, "All levels. ${clearedLabel()}", levelsBtn)
             items += A11yItem(
@@ -1052,7 +1080,7 @@ class GameView(context: Context) : View(context) {
         val dt = if (lastFrame == 0L) 0.016f else ((now - lastFrame).coerceAtMost(50L)) / 1000f
         lastFrame = now
 
-        canvas.drawColor(BG)
+        canvas.drawColor(theme.bg)
         when (state) {
             State.MENU -> drawMenu(canvas, dt)
             State.LEVELS -> drawLevels(canvas)
@@ -1090,19 +1118,21 @@ class GameView(context: Context) : View(context) {
             drawTile(c, d.dir, d.x, d.y, d.size, 0f, 40)
         }
 
-        text.color = TEXT
+        drawThemeButton(c)
+
+        text.color = theme.text
         text.textSize = dp(46f)
         drawCentered(c, "ARROW", w / 2f, h * 0.24f)
-        text.color = GOLD
+        text.color = theme.goldText
         drawCentered(c, "ESCAPE", w / 2f, h * 0.24f + dp(54f))
-        text.color = MUTED
+        text.color = theme.muted
         text.textSize = dp(15f)
         drawCentered(c, "Tap an arrow to send it flying.", w / 2f, h * 0.24f + dp(104f))
         drawCentered(c, "Blocked arrows cost a heart.", w / 2f, h * 0.24f + dp(126f))
 
         // level selector
         val selY = prevBtn.centerY()
-        text.color = TEXT
+        text.color = theme.text
         text.textSize = dp(28f)
         val title = "LEVEL $selectedLevel / $TOTAL"
         fitText(title, dp(156f))
@@ -1117,26 +1147,39 @@ class GameView(context: Context) : View(context) {
         text.color = tierColor(tier)
         drawCentered(c, label.uppercase(), w / 2f, selY + dp(64f))
 
-        drawButton(c, playBtn, if (stars > 0) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
-        drawSmallButton(c, dailyBtn, "DAILY PUZZLE", dailyDetail(), if (streak.done(Daily.today())) ACCENT else MUTED)
+        drawButton(c, playBtn, if (stars > 0) "REPLAY" else "PLAY", theme.accent, Theme.GLYPH, dp(24f))
+        drawSmallButton(c, dailyBtn, "DAILY PUZZLE", dailyDetail(), if (streak.done(Daily.today())) theme.accentText else theme.muted)
         drawSmallButton(c, levelsBtn, "ALL LEVELS", clearedLabel())
 
         // Developer credits
         val ey = creditsRect.centerY()
-        fill.color = BG
+        fill.color = theme.bg
         fill.alpha = 220
         tmpRect.set(creditsRect.left, ey - dp(46f), creditsRect.right, creditsRect.bottom + dp(18f))
         c.drawRoundRect(tmpRect, dp(14f), dp(14f), fill)
         fill.alpha = 255
-        stroke.color = DOT
+        stroke.color = theme.dot
         stroke.strokeWidth = dp(1f)
         c.drawLine(w / 2f - dp(60f), ey - dp(52f), w / 2f + dp(60f), ey - dp(52f), stroke)
         text.textSize = dp(14f)
-        text.color = MUTED
+        text.color = theme.muted
         drawCentered(c, "Developer: $DEVELOPER", w / 2f, ey - dp(24f))
         drawCentered(c, "Email: $DEVELOPER_EMAIL", w / 2f, ey)
         text.textSize = dp(12f)
         drawCentered(c, "Version $versionName", w / 2f, ey + dp(23f))
+    }
+
+    /** The four tile colours of the theme and its name. */
+    private fun drawThemeButton(c: Canvas) {
+        fill.color = theme.panel
+        c.drawRoundRect(themeBtn, themeBtn.height() / 2f, themeBtn.height() / 2f, fill)
+        Dir.entries.forEachIndexed { i, dir ->
+            fill.color = theme.tile(dir)
+            c.drawCircle(themeBtn.left + dp(18f + i * 10f), themeBtn.centerY(), dp(5.5f), fill)
+        }
+        text.color = theme.text
+        text.textSize = dp(13f)
+        drawCentered(c, theme.label, (themeBtn.left + dp(54f) + themeBtn.right - dp(8f)) / 2f, themeBtn.centerY())
     }
 
     /** For example "Medium · 4-day streak". */
@@ -1147,9 +1190,9 @@ class GameView(context: Context) : View(context) {
     }
 
     /** A quieter button with a second line below its label. */
-    private fun drawSmallButton(c: Canvas, r: RectF, label: String, detail: String, detailColor: Int = MUTED) {
-        drawButton(c, r, "", PANEL, TEXT, dp(15f))
-        text.color = TEXT
+    private fun drawSmallButton(c: Canvas, r: RectF, label: String, detail: String, detailColor: Int = theme.muted) {
+        drawButton(c, r, "", theme.panel, theme.text, dp(15f))
+        text.color = theme.text
         text.textSize = dp(15f)
         drawCentered(c, label, r.centerX(), r.centerY() - dp(9f))
         text.color = detailColor
@@ -1162,13 +1205,13 @@ class GameView(context: Context) : View(context) {
 
     private fun drawLevels(c: Canvas) {
         val w = width.toFloat()
-        fill.color = PANEL
+        fill.color = theme.panel
         c.drawRoundRect(menuBtn, dp(14f), dp(14f), fill)
         drawChevron(c, menuBtn.centerX(), menuBtn.centerY(), -1, true)
-        text.color = TEXT
+        text.color = theme.text
         text.textSize = dp(24f)
         drawCentered(c, "ALL LEVELS", w / 2f, menuBtn.centerY() - dp(6f))
-        text.color = MUTED
+        text.color = theme.muted
         text.textSize = dp(13f)
         drawCentered(c, clearedLabel(), w / 2f, menuBtn.centerY() + dp(16f))
 
@@ -1188,21 +1231,21 @@ class GameView(context: Context) : View(context) {
             val r = levelRect(n)
             val open = n <= unlocked
             val alpha = if (open) 255 else 90
-            fill.color = PANEL
+            fill.color = theme.panel
             fill.alpha = alpha
             c.drawRoundRect(r, dp(10f), dp(10f), fill)
             fill.color = tierColor(Tier.of(n))
             fill.alpha = alpha
             c.drawRoundRect(r.left + dp(5f), r.top + dp(8f), r.left + dp(8f), r.bottom - dp(8f), dp(1.5f), dp(1.5f), fill)
             fill.alpha = 255
-            text.color = if (open) TEXT else MUTED
+            text.color = if (open) theme.text else theme.muted
             text.alpha = if (open) 255 else 150
             text.textSize = min(dp(17f), r.height() * 0.42f)
             drawCentered(c, "$n", r.centerX(), r.centerY() - if (open) r.height() * 0.15f else 0f)
             text.alpha = 255
             if (open) drawStars(c, r.centerX(), r.centerY() + r.height() * 0.25f, min(dp(4.5f), r.height() * 0.1f), stars[n], 255)
             if (n == unlocked) {
-                stroke.color = ACCENT
+                stroke.color = theme.accent
                 stroke.strokeWidth = dp(2f)
                 c.drawRoundRect(r, dp(10f), dp(10f), stroke)
             }
@@ -1210,18 +1253,12 @@ class GameView(context: Context) : View(context) {
 
         drawChevron(c, prevPageBtn.centerX(), prevPageBtn.centerY(), -1, page > 0)
         drawChevron(c, nextPageBtn.centerX(), nextPageBtn.centerY(), 1, page < PAGES - 1)
-        text.color = TEXT
+        text.color = theme.text
         text.textSize = dp(18f)
         drawCentered(c, "${pageLevels().first} – ${pageLevels().last}", w / 2f, prevPageBtn.centerY())
     }
 
-    private fun tierColor(tier: Tier) = when (tier) {
-        Tier.EASY -> ACCENT
-        Tier.MEDIUM -> GOLD
-        Tier.HARD -> Color.parseColor("#FF9F43")
-        Tier.SUPER_HARD -> DANGER
-        Tier.EXTREME -> Color.parseColor("#E056FD")
-    }
+    private fun tierColor(tier: Tier) = theme.tiers[tier.ordinal]
 
     /** Shrinks the current text size if [s] would be wider than [maxWidth]. */
     private fun fitText(s: String, maxWidth: Float) {
@@ -1230,7 +1267,7 @@ class GameView(context: Context) : View(context) {
     }
 
     private fun drawChevron(c: Canvas, cx: Float, cy: Float, side: Int, enabled: Boolean) {
-        stroke.color = if (enabled) TEXT else DOT
+        stroke.color = if (enabled) theme.text else theme.dot
         stroke.strokeWidth = dp(4f)
         stroke.strokeCap = Paint.Cap.ROUND
         stroke.strokeJoin = Paint.Join.ROUND
@@ -1249,16 +1286,16 @@ class GameView(context: Context) : View(context) {
         val w = width.toFloat()
 
         // HUD
-        fill.color = PANEL
+        fill.color = theme.panel
         c.drawRoundRect(menuBtn, dp(14f), dp(14f), fill)
-        stroke.color = TEXT
+        stroke.color = theme.text
         stroke.strokeWidth = dp(3f)
         stroke.strokeCap = Paint.Cap.ROUND
         val mx = menuBtn.centerX()
         val my = menuBtn.centerY()
         for (i in -1..1) c.drawLine(mx - dp(10f), my + i * dp(7f), mx + dp(10f), my + i * dp(7f), stroke)
 
-        text.color = TEXT
+        text.color = theme.text
         text.textSize = dp(24f)
         val tier = Tier.of(level)
         // Room between the menu button and the hearts, centred.
@@ -1266,7 +1303,7 @@ class GameView(context: Context) : View(context) {
         val title = if (isDaily) "DAILY · ${Daily.date(Daily.day(level)).uppercase()}" else "LEVEL $level / $TOTAL"
         fitText(title, hudWidth)
         drawCentered(c, title, w / 2f, menuBtn.centerY() - dp(6f))
-        text.color = MUTED
+        text.color = theme.muted
         text.textSize = dp(13f)
         // Draw "N arrows left · " in grey and the difficulty in its own colour, centred together.
         val sub = "${arrowsLeft(b)}  ·  "
@@ -1284,21 +1321,21 @@ class GameView(context: Context) : View(context) {
             val hx = w - dp(28f) - (tier.hearts - 1 - i) * dp(30f)
             val lostRecently = i == hearts && now - flashStart < 500
             val s = dp(12f) * (if (lostRecently) 1f + 0.4f * sin((now - flashStart) / 500f * PI.toFloat()) else 1f)
-            drawHeart(c, hx, menuBtn.centerY(), s, if (i < hearts) DANGER else DOT)
+            drawHeart(c, hx, menuBtn.centerY(), s, if (i < hearts) theme.danger else theme.dot)
         }
 
         // Timer on the left of the centre, personal best for this difficulty on the right
         val timerY = menuBtn.bottom + dp(24f)
         text.textSize = dp(18f)
         val textDy = (text.ascent() + text.descent()) / 2f
-        text.color = TEXT
+        text.color = theme.text
         text.textAlign = Paint.Align.RIGHT
         c.drawText(timeText(), w / 2f - dp(14f), timerY - textDy, text)
-        text.color = GOLD
+        text.color = theme.goldText
         text.textAlign = Paint.Align.LEFT
         c.drawText(bestText(tier), w / 2f + dp(14f), timerY - textDy, text)
         text.textAlign = Paint.Align.CENTER
-        fill.color = DOT
+        fill.color = theme.dot
         c.drawCircle(w / 2f, timerY, dp(2.5f), fill)
 
         if (showZoom()) drawZoomButton(c)
@@ -1313,9 +1350,9 @@ class GameView(context: Context) : View(context) {
             boardLeft - dp(10f), boardTop - dp(10f),
             boardLeft + cell * b.cols + dp(10f), boardTop + cell * b.rows + dp(10f)
         )
-        fill.color = PANEL
+        fill.color = theme.panel
         c.drawRoundRect(boardRect, dp(18f), dp(18f), fill)
-        fill.color = DOT
+        fill.color = theme.dot
         for (y in 0 until b.rows) for (x in 0 until b.cols) {
             c.drawCircle(boardLeft + cell * (x + 0.5f), boardTop + cell * (y + 0.5f), cell * 0.06f, fill)
         }
@@ -1346,7 +1383,7 @@ class GameView(context: Context) : View(context) {
             if (a.id == flashId) {
                 val t = (now - flashStart) / 650f
                 if (t < 1f) {
-                    stroke.color = DANGER
+                    stroke.color = theme.danger
                     stroke.alpha = ((1f - t) * 255).toInt()
                     stroke.strokeWidth = dp(4f)
                     val r = cell * (0.46f + 0.06f * t)
@@ -1357,7 +1394,7 @@ class GameView(context: Context) : View(context) {
             }
             if (a.id == hintId) {
                 val p = 0.5f + 0.5f * sin((now - hintStart) / 180f)
-                stroke.color = TEXT
+                stroke.color = theme.text
                 stroke.alpha = (120 + 135 * p).toInt()
                 stroke.strokeWidth = dp(3f)
                 val r = cell * (0.47f + 0.04f * p)
@@ -1366,6 +1403,8 @@ class GameView(context: Context) : View(context) {
                 stroke.alpha = 255
             }
         }
+
+        guide?.let { if (!hidden) drawGuide(c, it) }
 
         // Flying arrows
         val it = flyers.iterator()
@@ -1395,8 +1434,8 @@ class GameView(context: Context) : View(context) {
         if (zoomed) c.restore()
 
         // Bottom buttons
-        drawButton(c, hintBtn, "HINT  $hintsLeft", if (hintsLeft > 0) GOLD else DOT, GLYPH, dp(18f))
-        drawButton(c, restartBtn, "RESTART", PANEL, TEXT, dp(18f))
+        drawButton(c, hintBtn, "HINT  $hintsLeft", if (hintsLeft > 0) theme.gold else theme.dot, Theme.GLYPH, dp(18f))
+        drawButton(c, restartBtn, "RESTART", theme.panel, theme.text, dp(18f))
 
         if (state == State.PLAYING && b.count == 0 && flyers.isEmpty()) win(now)
 
@@ -1407,11 +1446,31 @@ class GameView(context: Context) : View(context) {
         if (state == State.PLAYING && menuOpen) drawDropdown(c)
     }
 
+    /** The path of [a] to the edge of the board. Whether something is in the way is for the player to see. */
+    private fun drawGuide(c: Canvas, a: Arrow) {
+        val cx = boardLeft + cell * (a.x + 0.5f)
+        val cy = boardTop + cell * (a.y + 0.5f)
+        val fromX = cx + a.dir.dx * cell * 0.46f
+        val fromY = cy + a.dir.dy * cell * 0.46f
+        val toX = if (a.dir.dx == 0) cx else if (a.dir.dx > 0) boardRect.right else boardRect.left
+        val toY = if (a.dir.dy == 0) cy else if (a.dir.dy > 0) boardRect.bottom else boardRect.top
+        val r = cell * 0.46f
+        tmpRect.set(cx - r, cy - r, cx + r, cy + r)
+        stroke.strokeCap = Paint.Cap.ROUND
+        // An outline in the background colour keeps the line visible on every tile.
+        for (outline in booleanArrayOf(true, false)) {
+            stroke.color = if (outline) theme.bg else theme.text
+            stroke.strokeWidth = cell * 0.09f + if (outline) dp(3f) else 0f
+            c.drawLine(fromX, fromY, toX, toY, stroke)
+            c.drawRoundRect(tmpRect, cell * 0.16f, cell * 0.16f, stroke)
+        }
+    }
+
     /** A magnifier with a plus, or a minus when zoomed in. */
     private fun drawZoomButton(c: Canvas) {
-        fill.color = PANEL
+        fill.color = theme.panel
         c.drawRoundRect(zoomBtn, dp(12f), dp(12f), fill)
-        stroke.color = TEXT
+        stroke.color = theme.text
         stroke.strokeWidth = dp(2.2f)
         stroke.strokeCap = Paint.Cap.ROUND
         val x = zoomBtn.centerX() - dp(2f)
@@ -1428,12 +1487,12 @@ class GameView(context: Context) : View(context) {
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
         fill.alpha = 255
         // shadow + panel
-        fill.color = Color.parseColor("#0C1020")
+        fill.color = shade(theme.bg, 0.6f)
         tmpRect.set(dropdown.left, dropdown.top + dp(5f), dropdown.right, dropdown.bottom + dp(5f))
         c.drawRoundRect(tmpRect, dp(16f), dp(16f), fill)
-        fill.color = PANEL
+        fill.color = theme.panel
         c.drawRoundRect(dropdown, dp(16f), dp(16f), fill)
-        stroke.color = DOT
+        stroke.color = theme.dot
         stroke.strokeWidth = dp(1.5f)
         c.drawRoundRect(dropdown, dp(16f), dp(16f), stroke)
 
@@ -1442,13 +1501,13 @@ class GameView(context: Context) : View(context) {
             drawVibration(c, cx, cy, haptics.enabled)
         }
         drawMenuItem(c, pauseItem, "Pause") { cx, cy ->
-            fill.color = TEXT
+            fill.color = theme.text
             c.drawRoundRect(cx - dp(7f), cy - dp(8f), cx - dp(2.5f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
             c.drawRoundRect(cx + dp(2.5f), cy - dp(8f), cx + dp(7f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
         }
         val skippable = canSkip()
-        drawMenuItem(c, skipItem, if (level == unlocked) "Skip (${skipsLeft()} left)" else "Skip", if (skippable) TEXT else MUTED) { cx, cy ->
-            fill.color = if (skippable) TEXT else MUTED
+        drawMenuItem(c, skipItem, if (level == unlocked) "Skip (${skipsLeft()} left)" else "Skip", if (skippable) theme.text else theme.muted) { cx, cy ->
+            fill.color = if (skippable) theme.text else theme.muted
             for (dx in floatArrayOf(-8f, 0f)) {
                 tmpPath.reset()
                 tmpPath.moveTo(cx + dp(dx), cy - dp(7f)); tmpPath.lineTo(cx + dp(dx + 8f), cy); tmpPath.lineTo(cx + dp(dx), cy + dp(7f))
@@ -1458,7 +1517,7 @@ class GameView(context: Context) : View(context) {
             c.drawRect(cx + dp(8f), cy - dp(7f), cx + dp(10.5f), cy + dp(7f), fill)
         }
         drawMenuItem(c, mainMenuItem, "Main menu") { cx, cy ->
-            stroke.color = TEXT
+            stroke.color = theme.text
             stroke.strokeWidth = dp(2.5f)
             stroke.strokeCap = Paint.Cap.ROUND
             stroke.strokeJoin = Paint.Join.ROUND
@@ -1469,7 +1528,7 @@ class GameView(context: Context) : View(context) {
             c.drawPath(tmpPath, stroke)
         }
         drawMenuItem(c, exitItem, "Exit") { cx, cy ->
-            stroke.color = TEXT
+            stroke.color = theme.text
             stroke.strokeWidth = dp(2.5f)
             stroke.strokeCap = Paint.Cap.ROUND
             stroke.strokeJoin = Paint.Join.ROUND
@@ -1484,7 +1543,7 @@ class GameView(context: Context) : View(context) {
         }
     }
 
-    private inline fun drawMenuItem(c: Canvas, r: RectF, label: String, color: Int = TEXT, icon: (Float, Float) -> Unit) {
+    private inline fun drawMenuItem(c: Canvas, r: RectF, label: String, color: Int = theme.text, icon: (Float, Float) -> Unit) {
         icon(r.left + dp(34f), r.centerY())
         text.color = color
         text.textSize = dp(18f)
@@ -1494,7 +1553,7 @@ class GameView(context: Context) : View(context) {
     }
 
     private fun drawSpeaker(c: Canvas, cx: Float, cy: Float, on: Boolean) {
-        fill.color = TEXT
+        fill.color = theme.text
         tmpPath.reset()
         tmpPath.moveTo(cx - dp(10f), cy - dp(4f)); tmpPath.lineTo(cx - dp(5f), cy - dp(4f))
         tmpPath.lineTo(cx + dp(1f), cy - dp(9f)); tmpPath.lineTo(cx + dp(1f), cy + dp(9f))
@@ -1503,13 +1562,13 @@ class GameView(context: Context) : View(context) {
         stroke.strokeWidth = dp(2.2f)
         stroke.strokeCap = Paint.Cap.ROUND
         if (on) {
-            stroke.color = TEXT
+            stroke.color = theme.text
             tmpRect.set(cx - dp(4f), cy - dp(6f), cx + dp(8f), cy + dp(6f))
             c.drawArc(tmpRect, -50f, 100f, false, stroke)
             tmpRect.set(cx - dp(7f), cy - dp(11f), cx + dp(13f), cy + dp(11f))
             c.drawArc(tmpRect, -50f, 100f, false, stroke)
         } else {
-            stroke.color = DANGER
+            stroke.color = theme.danger
             c.drawLine(cx + dp(5f), cy - dp(5f), cx + dp(13f), cy + dp(5f), stroke)
             c.drawLine(cx + dp(13f), cy - dp(5f), cx + dp(5f), cy + dp(5f), stroke)
         }
@@ -1517,7 +1576,7 @@ class GameView(context: Context) : View(context) {
 
     /** A phone with waves on both sides, or crossed out when vibration is off. */
     private fun drawVibration(c: Canvas, cx: Float, cy: Float, on: Boolean) {
-        stroke.color = TEXT
+        stroke.color = theme.text
         stroke.strokeWidth = dp(2.2f)
         stroke.strokeCap = Paint.Cap.ROUND
         c.drawRoundRect(cx - dp(5f), cy - dp(9f), cx + dp(5f), cy + dp(9f), dp(2f), dp(2f), stroke)
@@ -1527,7 +1586,7 @@ class GameView(context: Context) : View(context) {
                 c.drawLine(cx + side * dp(13f), cy - dp(2.5f), cx + side * dp(13f), cy + dp(2.5f), stroke)
             }
         } else {
-            stroke.color = DANGER
+            stroke.color = theme.danger
             c.drawLine(cx - dp(11f), cy - dp(10f), cx + dp(11f), cy + dp(10f), stroke)
         }
     }
@@ -1541,7 +1600,7 @@ class GameView(context: Context) : View(context) {
         c.drawRect(0f, 0f, w, h, fill)
         fill.alpha = 255
         tmpRect.set(w / 2f - dp(150f), h / 2f - dp(140f), w / 2f + dp(150f), h / 2f + dp(208f))
-        fill.color = PANEL
+        fill.color = theme.panel
         c.drawRoundRect(tmpRect, dp(24f), dp(24f), fill)
     }
 
@@ -1550,15 +1609,15 @@ class GameView(context: Context) : View(context) {
         drawPopup(c)
         val w = width.toFloat()
         val h = height.toFloat()
-        text.color = TEXT
+        text.color = theme.text
         text.textSize = dp(26f)
         drawCentered(c, confirm.title, w / 2f, h / 2f - dp(84f))
-        text.color = MUTED
+        text.color = theme.muted
         text.textSize = dp(16f)
         drawCentered(c, confirm.line1, w / 2f, h / 2f - dp(24f))
         drawCentered(c, confirm.line2, w / 2f, h / 2f)
-        drawButton(c, overlayBtn, "KEEP PLAYING", ACCENT, GLYPH, dp(20f))
-        text.color = DANGER
+        drawButton(c, overlayBtn, "KEEP PLAYING", theme.accent, Theme.GLYPH, dp(20f))
+        text.color = theme.danger
         text.textSize = dp(17f)
         drawCentered(c, confirm.action, overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
     }
@@ -1569,19 +1628,19 @@ class GameView(context: Context) : View(context) {
         val h = height.toFloat()
 
         // big pause glyph
-        fill.color = ACCENT
+        fill.color = theme.accent
         val gy = h / 2f - dp(10f)
         c.drawRoundRect(w / 2f - dp(22f), gy - dp(28f), w / 2f - dp(7f), gy + dp(28f), dp(4f), dp(4f), fill)
         c.drawRoundRect(w / 2f + dp(7f), gy - dp(28f), w / 2f + dp(22f), gy + dp(28f), dp(4f), dp(4f), fill)
 
-        text.color = TEXT
+        text.color = theme.text
         text.textSize = dp(30f)
         drawCentered(c, "PAUSED", w / 2f, h / 2f - dp(92f))
         text.textSize = dp(16f)
-        text.color = MUTED
+        text.color = theme.muted
         drawCentered(c, "${timeText()}  ·  ${bestText(Tier.of(level))}", w / 2f, h / 2f + dp(44f))
-        drawButton(c, overlayBtn, "RESUME", ACCENT, GLYPH, dp(20f))
-        text.color = MUTED
+        drawButton(c, overlayBtn, "RESUME", theme.accent, Theme.GLYPH, dp(20f))
+        text.color = theme.muted
         text.textSize = dp(16f)
         drawCentered(c, "Exit", overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
     }
@@ -1603,7 +1662,7 @@ class GameView(context: Context) : View(context) {
         val alpha = (255 * t).toInt()
 
         tmpRect.set(w / 2f - dp(150f), h / 2f - dp(140f), w / 2f + dp(150f), h / 2f + dp(208f))
-        fill.color = PANEL
+        fill.color = theme.panel
         fill.alpha = alpha
         c.drawRoundRect(tmpRect, dp(24f), dp(24f), fill)
         fill.alpha = 255
@@ -1611,9 +1670,9 @@ class GameView(context: Context) : View(context) {
         text.textSize = dp(30f)
         text.alpha = alpha
         if (state == State.WON) {
-            text.color = GOLD; text.alpha = alpha
+            text.color = theme.goldText; text.alpha = alpha
             drawCentered(c, "CLEARED!", w / 2f, h / 2f - dp(92f))
-            text.color = MUTED; text.alpha = alpha; text.textSize = dp(15f)
+            text.color = theme.muted; text.alpha = alpha; text.textSize = dp(15f)
             drawCentered(
                 c, when {
                     isDaily -> listOf("Daily puzzle", streakLabel(Daily.today())).filter { it.isNotEmpty() }.joinToString("  ·  ")
@@ -1623,17 +1682,17 @@ class GameView(context: Context) : View(context) {
                 w / 2f, h / 2f - dp(58f)
             )
             drawStars(c, w / 2f, h / 2f - dp(8f), dp(22f), earnedStars, alpha)
-            text.color = if (newBest) GOLD else MUTED; text.alpha = alpha; text.textSize = dp(16f)
+            text.color = if (newBest) theme.goldText else theme.muted; text.alpha = alpha; text.textSize = dp(16f)
             val times = if (newBest) "NEW PERSONAL BEST  ${timeText(tenths = true)}"
             else "${timeText(tenths = true)}  ·  ${bestText(Tier.of(level))}"
             drawCentered(c, times, w / 2f, h / 2f + dp(42f))
         } else {
-            text.color = DANGER; text.alpha = alpha
+            text.color = theme.danger; text.alpha = alpha
             drawCentered(c, "OUT OF HEARTS", w / 2f, h / 2f - dp(92f))
-            text.color = MUTED; text.alpha = alpha; text.textSize = dp(15f)
-            drawCentered(c, "Check an arrow's path", w / 2f, h / 2f - dp(50f))
-            drawCentered(c, "before you tap it.", w / 2f, h / 2f - dp(28f))
-            drawHeart(c, w / 2f, h / 2f + dp(16f), dp(20f), DOT)
+            text.color = theme.muted; text.alpha = alpha; text.textSize = dp(15f)
+            drawCentered(c, "Hold an arrow to see its", w / 2f, h / 2f - dp(50f))
+            drawCentered(c, "path before you tap it.", w / 2f, h / 2f - dp(28f))
+            drawHeart(c, w / 2f, h / 2f + dp(16f), dp(20f), theme.dot)
         }
         text.alpha = 255
 
@@ -1642,8 +1701,8 @@ class GameView(context: Context) : View(context) {
             isDaily -> "DONE"
             level < TOTAL -> "NEXT LEVEL"
             else -> "PLAY AGAIN"
-        }, ACCENT, GLYPH, dp(20f), alpha)
-        text.color = MUTED; text.textSize = dp(16f); text.alpha = alpha
+        }, theme.accent, Theme.GLYPH, dp(20f), alpha)
+        text.color = theme.muted; text.textSize = dp(16f); text.alpha = alpha
         if (state == State.LOST && canSkip()) {
             drawCentered(c, "Skip (${skipsLeft()} left)", overlaySkipBtn.centerX(), overlaySkipBtn.centerY())
             drawCentered(c, "Menu", overlayMenuHalf.centerX(), overlayMenuHalf.centerY())
@@ -1677,7 +1736,7 @@ class GameView(context: Context) : View(context) {
     private fun drawTile(c: Canvas, dir: Dir, cx: Float, cy: Float, size: Float, extraRot: Float, alpha: Int) {
         val half = size * 0.42f
         val r = size * 0.16f
-        val base = tileColor(dir)
+        val base = theme.tile(dir)
         // 3D lip
         fill.color = shade(base, 0.68f)
         fill.alpha = alpha
@@ -1743,7 +1802,7 @@ class GameView(context: Context) : View(context) {
                 if (k == 0) tmpPath.moveTo(px, py) else tmpPath.lineTo(px, py)
             }
             tmpPath.close()
-            fill.color = if (i < filled) GOLD else DOT
+            fill.color = if (i < filled) theme.gold else theme.dot
             fill.alpha = alpha
             c.drawPath(tmpPath, fill)
         }

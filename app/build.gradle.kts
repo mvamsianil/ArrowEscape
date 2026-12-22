@@ -4,8 +4,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "2.5.0"
-val appVersionCode = 9
+val appVersion = "2.6.0"
+val appVersionCode = 10
 
 android {
     namespace = "com.arrowescape.game"

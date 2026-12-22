@@ -3,7 +3,7 @@ docs/icon-512.png" width="96" align="left" alt="Arrow Escape icon">
 
 # Arrow Escape
 
-![Version](https://img.shields.io/badge/version-2.5.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-2.6.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -11,7 +11,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 2.5.0** · [Download the APK](releases/ArrowEscape.v2.5.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 2.6.0** · [Download the APK](releases/ArrowEscape.v2.6.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -32,6 +32,11 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | <img src="docs/screenshots/09-levels.png" width="180"> | <img src="docs/screenshots/11-daily.png" width="180"> | <img src="docs/screenshots/10-zoom.png" width="180"> | <img src="docs/screenshots/08-hard-level.png" width="180"> |
 | Stars and difficulty of every level | Clear one a day to keep your streak | Pinch or tap the magnifier | 171 arrows, one safe first move and one life |
 
+| Hold to see the path (Light theme) | Ocean theme | Colour-blind theme |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/12-path.png" width="240"> | <img src="docs/screenshots/14-ocean.png" width="240"> | <img src="docs/screenshots/13-colour-blind.png" width="240"> |
+| Holding an arrow never costs a heart | Tap the button at the top of the home screen to change theme | Okabe-Ito tile colours |
+
 ---
 
 ## How to play
@@ -39,6 +44,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 1. Each tile on the board has an arrow pointing **up, down, left or right**.
 2. Tap an arrow. If nothing is between it and the edge of the board, it **flies away**.
 3. If another arrow is in the way, the move is **blocked**. The blocking arrow flashes red and you **lose a heart**.
+   Not sure? **Hold** the arrow to see its path without tapping it.
 4. Clear every arrow to finish the level. You have **3 hearts** per level, or just **1** on Extreme levels.
 
 **Stars:** 3 stars for no mistakes, 2 stars for one mistake, 1 star for two mistakes.
@@ -58,6 +64,8 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
 - **Daily puzzle and streak.** A new board every day, the same for everyone and generated on the device, so it works offline. Mondays are Easy and weekends are Super Hard. Clear it on consecutive days to build a streak.
+- **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
+- **Four themes:** Night, Light, Ocean and Colour-blind. The button at the top of the home screen changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page.
 - **Skip a level** you're stuck on, from the ☰ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
 - **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
@@ -127,7 +135,7 @@ Later levels of a tier are harder than earlier ones.
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 34 (Android 14) |
 | Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
-| Tests | JUnit 4: level generator, daily puzzle, zoom, saved games and timer (`app/src/test`) |
+| Tests | JUnit 4: level generator, daily puzzle, zoom, theme contrast, saved games and timer (`app/src/test`) |
 | APK size | ~850 KB |
 
 ## Project structure
@@ -141,6 +149,7 @@ app/src/main/
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
 │   ├── BoardCamera.kt    # Fits, zooms and moves the board
 │   ├── Daily.kt          # Puzzle of the day and streaks
+│   ├── Theme.kt          # Colour themes
 │   ├── SavedGame.kt      # Stores and restores a level in progress
 │   ├── GameAccessibility.kt  # Describes the canvas to TalkBack
 │   ├── BackHandler.kt    # Back button on Android 13+
@@ -158,13 +167,13 @@ releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<versio
 
 ## Install the APK
 
-1. Download [`releases/ArrowEscape.v2.5.0.apk`](releases/ArrowEscape.v2.5.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/ArrowEscape.v2.6.0.apk`](releases/ArrowEscape.v2.6.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/ArrowEscape.v2.5.0.apk
+adb install releases/ArrowEscape.v2.6.0.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -185,7 +194,7 @@ adb install releases/ArrowEscape.v2.5.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\ArrowEscape.v2.5.0.apk
+# Output: app\build\outputs\apk\debug\ArrowEscape.v2.6.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -209,17 +218,17 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.5.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `9` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.6.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `10` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Order of the tiers | `LevelPlan` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Fill, traps and candidates per tier | `LevelGenerator.spec()` in `Board.kt` | — |
-| Colors | `companion object` and `tileColor()` in `GameView.kt` | dark navy theme |
+| Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
+Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
 
 ---
 
@@ -246,6 +255,11 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 2.6.0 (2026-12-22)
+- **Themes:** Night, Light, Ocean and Colour-blind, chosen on the home screen.
+- **Guide lines:** hold an arrow to see its path. It never costs a heart.
+- Tests check that text and arrows are readable in every theme.
 
 ### 2.5.0 (2026-12-22)
 - **Daily puzzle:** a new board every day, the same for everyone, with no internet needed. Easy on Monday, Medium on Tuesday and Wednesday, Hard on Thursday and Friday, Super Hard at the weekend.
