@@ -30,9 +30,16 @@ class GameView(context: Context) : View(context) {
 
     private enum class State { MENU, PLAYING, WON, LOST }
 
+    /** Actions that interrupt the current attempt, so they ask first. */
+    private enum class Confirm(val title: String, val line1: String, val line2: String, val action: String) {
+        RESTART("RESTART LEVEL?", "Your progress on this level", "will be lost.", "Restart"),
+        MAIN_MENU("LEAVE LEVEL?", "Your progress on this level", "will be lost.", "Main menu"),
+        EXIT("EXIT GAME?", "Your level will be saved", "for next time.", "Exit")
+    }
+
     private companion object {
         const val MAX_HEARTS = 3
-        const val HINTS_PER_LEVEL = 3
+        const val TOTAL = LevelGenerator.TOTAL_LEVELS
         val BG = Color.parseColor("#141A2E")
         val PANEL = Color.parseColor("#1E2747")
         val DOT = Color.parseColor("#2C3760")
@@ -60,6 +67,7 @@ class GameView(context: Context) : View(context) {
         const val OVERLAY_ID = 13
         const val OVERLAY_MENU_ID = 14
         const val VIBRATION_ID = 15
+        const val MAIN_MENU_ID = 16
         const val ARROW_ID = 1000
 
         const val DEVELOPER = "Vamsi"
@@ -78,7 +86,7 @@ class GameView(context: Context) : View(context) {
 
     // ---- persistent progress ----
     private val prefs = context.getSharedPreferences("arrow_escape", Context.MODE_PRIVATE)
-    private var unlocked = prefs.getInt("unlocked", 1)
+    private var unlocked = prefs.getInt("unlocked", 1).coerceIn(1, TOTAL)
     private var selectedLevel = unlocked
         set(value) {
             field = value
@@ -94,7 +102,9 @@ class GameView(context: Context) : View(context) {
     private val levels = LruCache<Int, LoadedLevel>(24)
     private val loading = HashSet<Int>()
     /** Level to start as soon as it has been generated, or 0. */
-    private var pendingLevel = 0
+    @Volatile private var pendingLevel = 0
+    /** The level asked for last. Older requests still waiting are skipped. */
+    @Volatile private var wantedLevel = 0
     private var released = false
 
     /** Told whether the game wants the back button (true) or back should leave the app (false). */
@@ -103,6 +113,11 @@ class GameView(context: Context) : View(context) {
             field = value
             value?.invoke(state != State.MENU)
         }
+
+    /** Closes the app. */
+    var onExit: (() -> Unit)? = null
+
+    private val versionName = context.packageManager.getPackageInfo(context.packageName, 0).versionName
 
     // ---- game state ----
     private var state = State.MENU
@@ -115,12 +130,13 @@ class GameView(context: Context) : View(context) {
     private var difficulty: Difficulty? = null
     private var hearts = MAX_HEARTS
     private var mistakes = 0
-    private var hintsLeft = HINTS_PER_LEVEL
+    private var hintsLeft = 0
     private var earnedStars = 0
     private var levelStart = 0L
     private var stateChangedAt = 0L
     private var menuOpen = false
     private var paused = false
+    private var confirm: Confirm? = null
 
     // ---- sound ----
     private val sfx = Sfx(context).also { it.muted = prefs.getBoolean("muted", false) }
@@ -169,6 +185,7 @@ class GameView(context: Context) : View(context) {
     private val muteItem = RectF()
     private val vibrationItem = RectF()
     private val pauseItem = RectF()
+    private val mainMenuItem = RectF()
     private val exitItem = RectF()
 
     // ---- paints & paths ----
@@ -251,7 +268,8 @@ class GameView(context: Context) : View(context) {
         val btnY = h - safeBottom - dp(28f) - btnH
         val areaTop = hudBottom
         val areaBottom = btnY - dp(16f)
-        val pad = dp(14f)
+        // Big boards get slimmer margins, so their tiles stay easier to tap.
+        val pad = if ((board?.cols ?: 0) >= 12) dp(4f) else dp(14f)
 
         board?.let { b ->
             cell = min((w - 2 * pad - dp(16f)) / b.cols, (areaBottom - areaTop - 2 * pad - dp(16f)) / b.rows)
@@ -266,11 +284,12 @@ class GameView(context: Context) : View(context) {
         menuBtn.set(dp(16f), safeTop + dp(20f), dp(16f) + dp(48f), safeTop + dp(68f))
         val rowH = dp(54f)
         val ddTop = menuBtn.bottom + dp(10f)
-        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(210f), ddTop + rowH * 4 + dp(12f))
+        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(210f), ddTop + rowH * 5 + dp(12f))
         muteItem.set(dropdown.left, ddTop + dp(6f), dropdown.right, ddTop + dp(6f) + rowH)
         vibrationItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
         pauseItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
-        exitItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
+        mainMenuItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
+        exitItem.set(dropdown.left, mainMenuItem.bottom, dropdown.right, mainMenuItem.bottom + rowH)
 
         val bw = min(dp(160f), (w - dp(56f)) / 2f)
         hintBtn.set(w / 2f - dp(8f) - bw, btnY, w / 2f - dp(8f), btnY + btnH)
@@ -281,7 +300,7 @@ class GameView(context: Context) : View(context) {
         prevBtn.set(w / 2f - dp(140f), selY - dp(30f), w / 2f - dp(80f), selY + dp(30f))
         nextBtn.set(w / 2f + dp(80f), selY - dp(30f), w / 2f + dp(140f), selY + dp(30f))
 
-        val creditsY = h - safeBottom - dp(34f)
+        val creditsY = h - safeBottom - dp(50f)
         creditsRect.set(w / 2f - dp(150f), creditsY - dp(20f), w / 2f + dp(150f), creditsY + dp(20f))
 
         overlayBtn.set(w / 2f - dp(110f), h / 2f + dp(70f), w / 2f + dp(110f), h / 2f + dp(128f))
@@ -305,8 +324,17 @@ class GameView(context: Context) : View(context) {
 
     /** Generates level [n] on the worker thread unless it's already there or on its way. */
     private fun loadLevel(n: Int) {
-        if (released || levels.get(n) != null || !loading.add(n)) return
+        if (released || n !in 1..TOTAL || levels.get(n) != null) return
+        wantedLevel = n
+        if (!loading.add(n)) return
         worker.execute {
+            if (n != wantedLevel && n != pendingLevel) {
+                main.post {
+                    loading.remove(n)
+                    if (n == selectedLevel || n == pendingLevel) loadLevel(n)
+                }
+                return@execute
+            }
             val b = LevelGenerator.generate(n)
             val loaded = LoadedLevel(n, b, b.analyze())
             main.post {
@@ -332,15 +360,16 @@ class GameView(context: Context) : View(context) {
         level = loaded.number
         board = loaded.board.copy()
         difficulty = loaded.difficulty
-        hearts = MAX_HEARTS
+        hearts = Tier.of(level).hearts
         mistakes = 0
-        hintsLeft = HINTS_PER_LEVEL
+        hintsLeft = Tier.of(level).hints
         flyers.clear()
         particles.clear()
         shakeId = -1; flashId = -1; hintId = -1
         state = State.PLAYING
         menuOpen = false
         paused = false
+        confirm = null
         levelStart = SystemClock.uptimeMillis()
         doLayout()
         invalidate()
@@ -363,11 +392,12 @@ class GameView(context: Context) : View(context) {
     /** Picks up a level that was in progress when the app was closed, paused. */
     private fun restoreGame() {
         val saved = prefs.getString(SAVED_GAME, null)?.let { SavedGame.decode(it, MAX_HEARTS) } ?: return
+        if (saved.level > TOTAL) return
         level = saved.level
         board = saved.board
         difficulty = saved.difficulty
-        hearts = saved.hearts
-        mistakes = MAX_HEARTS - saved.hearts
+        hearts = saved.hearts.coerceAtMost(Tier.of(level).hearts)
+        mistakes = Tier.of(level).hearts - hearts
         hintsLeft = saved.hintsLeft
         hintId = saved.hintId
         hintStart = SystemClock.uptimeMillis()
@@ -380,7 +410,7 @@ class GameView(context: Context) : View(context) {
     private fun win(now: Long) {
         earnedStars = (MAX_HEARTS - mistakes).coerceIn(1, 3)
         val e = prefs.edit()
-        if (level + 1 > unlocked) {
+        if (level < TOTAL && level + 1 > unlocked) {
             unlocked = level + 1
             e.putInt("unlocked", unlocked)
         }
@@ -471,7 +501,9 @@ class GameView(context: Context) : View(context) {
         pendingLevel = 0
         if (state == State.MENU) return false
         if (menuOpen) { menuOpen = false; invalidate(); a11y.contentChanged(); return true }
+        if (confirm != null) { confirm = null; invalidate(); a11y.contentChanged(); return true }
         if (paused) { paused = false; invalidate(); a11y.contentChanged(); return true }
+        if (state == State.PLAYING && (board?.count ?: 0) > 0) { ask(Confirm.MAIN_MENU); invalidate(); a11y.contentChanged(); return true }
         selectedLevel = if (state == State.WON) unlocked else level
         state = State.MENU
         menuOpen = false
@@ -484,6 +516,7 @@ class GameView(context: Context) : View(context) {
     /** Called when the app goes to the background: pause and store a level in progress. */
     fun onHostPause() {
         pendingLevel = 0
+        confirm = null
         if (state == State.PLAYING && !paused) {
             paused = true
             menuOpen = false
@@ -512,7 +545,13 @@ class GameView(context: Context) : View(context) {
         haptics.tick()
     }
 
+    private fun ask(c: Confirm) {
+        confirm = c
+        announce(overlayLabel())
+    }
+
     private fun exitToMenu() {
+        confirm = null
         selectedLevel = level
         state = State.MENU
         menuOpen = false
@@ -540,9 +579,20 @@ class GameView(context: Context) : View(context) {
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
             }
             State.PLAYING -> when {
+                confirm != null -> when {
+                    overlayBtn.contains(x, y) -> { sfx.click(); confirm = null }
+                    overlayMenuBtn.contains(x, y) -> {
+                        sfx.click()
+                        when (confirm) {
+                            Confirm.RESTART -> startLevel(level)
+                            Confirm.MAIN_MENU -> exitToMenu()
+                            else -> { confirm = null; onExit?.invoke() }
+                        }
+                    }
+                }
                 paused -> when {
                     overlayBtn.contains(x, y) -> { sfx.click(); paused = false }
-                    overlayMenuBtn.contains(x, y) -> { sfx.click(); exitToMenu() }
+                    overlayMenuBtn.contains(x, y) -> { sfx.click(); ask(Confirm.EXIT) }
                 }
                 menuOpen -> {
                     menuOpen = false
@@ -550,17 +600,18 @@ class GameView(context: Context) : View(context) {
                         muteItem.contains(x, y) -> toggleMute()
                         vibrationItem.contains(x, y) -> toggleVibration()
                         pauseItem.contains(x, y) -> { sfx.click(); paused = true }
-                        exitItem.contains(x, y) -> { sfx.click(); exitToMenu() }
+                        mainMenuItem.contains(x, y) -> { sfx.click(); ask(Confirm.MAIN_MENU) }
+                        exitItem.contains(x, y) -> { sfx.click(); ask(Confirm.EXIT) }
                     }
                 }
                 menuBtn.contains(x, y) -> { sfx.click(); menuOpen = true }
                 hintBtn.contains(x, y) -> { sfx.click(); useHint(now) }
-                restartBtn.contains(x, y) -> { sfx.click(); startLevel(level) }
+                restartBtn.contains(x, y) -> { sfx.click(); ask(Confirm.RESTART) }
                 else -> tapBoard(x, y, now)
             }
             State.WON, State.LOST -> if (now - stateChangedAt > 450) {
                 when {
-                    overlayBtn.contains(x, y) -> { sfx.click(); startLevel(if (state == State.WON) level + 1 else level) }
+                    overlayBtn.contains(x, y) -> { sfx.click(); startLevel(if (state == State.WON && level < TOTAL) level + 1 else level) }
                     overlayMenuBtn.contains(x, y) -> { sfx.click(); onBack() }
                 }
             }
@@ -595,14 +646,15 @@ class GameView(context: Context) : View(context) {
 
     private fun statusLabel(): String {
         val b = board ?: return ""
-        val label = difficulty?.label?.let { ", $it" } ?: ""
-        return "Level $level$label. ${arrowsLeft(b)}. ${heartsLabel()}. " +
+        return "Level $level of $TOTAL, ${Tier.of(level).label}. ${arrowsLeft(b)}. ${heartsLabel()}. " +
             "Board has ${b.rows} rows and ${b.cols} columns."
     }
 
     private fun overlayLabel() = when {
+        state == State.WON && level == TOTAL -> "All $TOTAL levels complete. $earnedStars of 3 stars."
         state == State.WON -> "Level $level cleared. $earnedStars of 3 stars."
         state == State.LOST -> "Out of hearts. Check an arrow's path before you tap it."
+        confirm != null -> confirm!!.let { "${it.title.lowercase().replaceFirstChar(Char::uppercase)} ${it.line1} ${it.line2}" }
         else -> "Paused. ${statusLabel()}"
     }
 
@@ -613,7 +665,8 @@ class GameView(context: Context) : View(context) {
         val items = ArrayList<A11yItem>()
 
         if (state == State.MENU) {
-            val label = levels.get(selectedLevel)?.difficulty?.label?.let { ", $it" } ?: ""
+            val tier = Tier.of(selectedLevel)
+            val lives = if (tier.hearts == 1) ", one life" else ""
             val stars = prefs.getInt("stars_$selectedLevel", 0)
             items += A11yItem(
                 STATUS_ID, "Arrow Escape. Tap an arrow to send it flying. Blocked arrows cost a heart.",
@@ -621,28 +674,31 @@ class GameView(context: Context) : View(context) {
             )
             items += A11yItem(PREV_ID, "Previous level", prevBtn, enabled = selectedLevel > 1)
             items += A11yItem(NEXT_ID, "Next level", nextBtn, enabled = selectedLevel < unlocked)
-            val play = if (selectedLevel < unlocked) "Replay" else "Play"
-            items += A11yItem(PLAY_ID, "$play level $selectedLevel$label. $stars of 3 stars.", playBtn)
+            val play = if (selectedLevel < unlocked || stars > 0) "Replay" else "Play"
             items += A11yItem(
-                CREDITS_ID, "Developer: $DEVELOPER. Email: $DEVELOPER_EMAIL",
-                RectF(creditsRect.left, creditsRect.top - dp(24f), creditsRect.right, creditsRect.bottom), clickable = false
+                PLAY_ID, "$play level $selectedLevel of $TOTAL, ${tier.label}$lives. $stars of 3 stars.", playBtn
+            )
+            items += A11yItem(
+                CREDITS_ID, "Developer: $DEVELOPER. Email: $DEVELOPER_EMAIL. Version $versionName",
+                RectF(creditsRect.left, creditsRect.top - dp(24f), creditsRect.right, creditsRect.bottom + dp(14f)), clickable = false
             )
             return items
         }
 
-        if (state != State.PLAYING || paused) {
+        if (state != State.PLAYING || paused || confirm != null) {
             items += A11yItem(
                 STATUS_ID, overlayLabel(),
                 RectF(w / 2f - dp(150f), height / 2f - dp(140f), w / 2f + dp(150f), height / 2f + dp(60f)),
                 clickable = false
             )
-            val main = when (state) {
-                State.WON -> "Next level"
-                State.LOST -> "Try again"
+            val main = when {
+                confirm != null -> "Keep playing"
+                state == State.WON -> if (level < TOTAL) "Next level" else "Play again"
+                state == State.LOST -> "Try again"
                 else -> "Resume"
             }
             items += A11yItem(OVERLAY_ID, main, overlayBtn)
-            items += A11yItem(OVERLAY_MENU_ID, "Main menu", overlayMenuBtn)
+            items += A11yItem(OVERLAY_MENU_ID, confirm?.action ?: if (state == State.PLAYING) "Exit game" else "Main menu", overlayMenuBtn)
             return items
         }
 
@@ -651,7 +707,8 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(MUTE_ID, if (sfx.muted) "Unmute" else "Mute", muteItem)
             items += A11yItem(VIBRATION_ID, if (haptics.enabled) "Turn vibration off" else "Turn vibration on", vibrationItem)
             items += A11yItem(PAUSE_ID, "Pause", pauseItem)
-            items += A11yItem(EXIT_ID, "Exit to main menu", exitItem)
+            items += A11yItem(MAIN_MENU_ID, "Main menu", mainMenuItem)
+            items += A11yItem(EXIT_ID, "Exit game", exitItem)
             return items
         }
 
@@ -721,23 +778,26 @@ class GameView(context: Context) : View(context) {
         val selY = prevBtn.centerY()
         text.color = TEXT
         text.textSize = dp(28f)
-        drawCentered(c, "LEVEL $selectedLevel", w / 2f, selY)
+        val title = "LEVEL $selectedLevel / $TOTAL"
+        fitText(title, dp(156f))
+        drawCentered(c, title, w / 2f, selY)
         drawChevron(c, prevBtn.centerX(), selY, -1, selectedLevel > 1)
         drawChevron(c, nextBtn.centerX(), selY, 1, selectedLevel < unlocked)
         val stars = prefs.getInt("stars_$selectedLevel", 0)
         drawStars(c, w / 2f, selY + dp(36f), dp(9f), stars, 255)
-        val label = levels.get(selectedLevel)?.difficulty?.label ?: "" // blank until generated
+        val tier = Tier.of(selectedLevel)
+        val label = if (tier.hearts == 1) "${tier.label}  ·  1 life" else tier.label
         text.textSize = dp(13f)
-        text.color = difficultyColor(label)
+        text.color = tierColor(tier)
         drawCentered(c, label.uppercase(), w / 2f, selY + dp(64f))
 
-        drawButton(c, playBtn, if (selectedLevel < unlocked) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
+        drawButton(c, playBtn, if (selectedLevel < unlocked || stars > 0) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
 
         // Developer credits
         val ey = creditsRect.centerY()
         fill.color = BG
         fill.alpha = 220
-        tmpRect.set(creditsRect.left, ey - dp(46f), creditsRect.right, creditsRect.bottom + dp(4f))
+        tmpRect.set(creditsRect.left, ey - dp(46f), creditsRect.right, creditsRect.bottom + dp(18f))
         c.drawRoundRect(tmpRect, dp(14f), dp(14f), fill)
         fill.alpha = 255
         stroke.color = DOT
@@ -747,14 +807,22 @@ class GameView(context: Context) : View(context) {
         text.color = MUTED
         drawCentered(c, "Developer: $DEVELOPER", w / 2f, ey - dp(24f))
         drawCentered(c, "Email: $DEVELOPER_EMAIL", w / 2f, ey)
+        text.textSize = dp(12f)
+        drawCentered(c, "Version $versionName", w / 2f, ey + dp(23f))
     }
 
-    private fun difficultyColor(label: String) = when (label) {
-        "Easy" -> ACCENT
-        "Medium" -> GOLD
-        "Hard" -> Color.parseColor("#FF9F43")
-        "Expert" -> DANGER
-        else -> MUTED
+    private fun tierColor(tier: Tier) = when (tier) {
+        Tier.EASY -> ACCENT
+        Tier.MEDIUM -> GOLD
+        Tier.HARD -> Color.parseColor("#FF9F43")
+        Tier.SUPER_HARD -> DANGER
+        Tier.EXTREME -> Color.parseColor("#E056FD")
+    }
+
+    /** Shrinks the current text size if [s] would be wider than [maxWidth]. */
+    private fun fitText(s: String, maxWidth: Float) {
+        val width = text.measureText(s)
+        if (width > maxWidth) text.textSize *= maxWidth / width
     }
 
     private fun drawChevron(c: Canvas, cx: Float, cy: Float, side: Int, enabled: Boolean) {
@@ -788,27 +856,28 @@ class GameView(context: Context) : View(context) {
 
         text.color = TEXT
         text.textSize = dp(24f)
-        drawCentered(c, "LEVEL $level", w / 2f, menuBtn.centerY() - dp(6f))
+        val tier = Tier.of(level)
+        // Room between the menu button and the hearts, centred.
+        val hudWidth = 2f * min(w / 2f - menuBtn.right, w / 2f - dp(42f) - (tier.hearts - 1) * dp(30f)) - dp(12f)
+        val title = "LEVEL $level / $TOTAL"
+        fitText(title, hudWidth)
+        drawCentered(c, title, w / 2f, menuBtn.centerY() - dp(6f))
         text.color = MUTED
         text.textSize = dp(13f)
-        val label = difficulty?.label
-        val sub = if (label != null) "${b.count} arrows left  ·  " else "${b.count} arrows left"
-        if (label != null) {
-            // Draw "N arrows left · " in grey and the difficulty in its own colour, centred together.
-            val full = sub + label
-            val startX = w / 2f - text.measureText(full) / 2f
-            text.textAlign = Paint.Align.LEFT
-            val baseY = menuBtn.centerY() + dp(16f) - (text.ascent() + text.descent()) / 2f
-            c.drawText(sub, startX, baseY, text)
-            text.color = difficultyColor(label)
-            c.drawText(label, startX + text.measureText(sub), baseY, text)
-            text.textAlign = Paint.Align.CENTER
-        } else {
-            drawCentered(c, sub, w / 2f, menuBtn.centerY() + dp(16f))
-        }
+        // Draw "N arrows left · " in grey and the difficulty in its own colour, centred together.
+        val sub = "${arrowsLeft(b)}  ·  "
+        val full = sub + tier.label
+        fitText(full, hudWidth)
+        val startX = w / 2f - text.measureText(full) / 2f
+        text.textAlign = Paint.Align.LEFT
+        val baseY = menuBtn.centerY() + dp(16f) - (text.ascent() + text.descent()) / 2f
+        c.drawText(sub, startX, baseY, text)
+        text.color = tierColor(tier)
+        c.drawText(tier.label, startX + text.measureText(sub), baseY, text)
+        text.textAlign = Paint.Align.CENTER
 
-        for (i in 0 until MAX_HEARTS) {
-            val hx = w - dp(28f) - (MAX_HEARTS - 1 - i) * dp(30f)
+        for (i in 0 until tier.hearts) {
+            val hx = w - dp(28f) - (tier.hearts - 1 - i) * dp(30f)
             val lostRecently = i == hearts && now - flashStart < 500
             val s = dp(12f) * (if (lostRecently) 1f + 0.4f * sin((now - flashStart) / 500f * PI.toFloat()) else 1f)
             drawHeart(c, hx, menuBtn.centerY(), s, if (i < hearts) DANGER else DOT)
@@ -898,7 +967,9 @@ class GameView(context: Context) : View(context) {
         if (state == State.PLAYING && b.count == 0 && flyers.isEmpty()) win(now)
 
         if (state == State.WON || state == State.LOST) drawOverlay(c, now)
-        if (state == State.PLAYING && paused) drawPaused(c)
+        val asking = confirm
+        if (state == State.PLAYING && asking != null) drawConfirm(c, asking)
+        else if (state == State.PLAYING && paused) drawPaused(c)
         if (state == State.PLAYING && menuOpen) drawDropdown(c)
     }
 
@@ -925,6 +996,17 @@ class GameView(context: Context) : View(context) {
             fill.color = TEXT
             c.drawRoundRect(cx - dp(7f), cy - dp(8f), cx - dp(2.5f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
             c.drawRoundRect(cx + dp(2.5f), cy - dp(8f), cx + dp(7f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
+        }
+        drawMenuItem(c, mainMenuItem, "Main menu") { cx, cy ->
+            stroke.color = TEXT
+            stroke.strokeWidth = dp(2.5f)
+            stroke.strokeCap = Paint.Cap.ROUND
+            stroke.strokeJoin = Paint.Join.ROUND
+            tmpPath.reset()
+            tmpPath.moveTo(cx - dp(10f), cy); tmpPath.lineTo(cx, cy - dp(9f)); tmpPath.lineTo(cx + dp(10f), cy)
+            tmpPath.moveTo(cx - dp(7f), cy - dp(1f)); tmpPath.lineTo(cx - dp(7f), cy + dp(9f))
+            tmpPath.lineTo(cx + dp(7f), cy + dp(9f)); tmpPath.lineTo(cx + dp(7f), cy - dp(1f))
+            c.drawPath(tmpPath, stroke)
         }
         drawMenuItem(c, exitItem, "Exit") { cx, cy ->
             stroke.color = TEXT
@@ -990,7 +1072,8 @@ class GameView(context: Context) : View(context) {
         }
     }
 
-    private fun drawPaused(c: Canvas) {
+    /** Dims the game and draws an empty popup panel. */
+    private fun drawPopup(c: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         fill.color = Color.BLACK
@@ -1000,6 +1083,30 @@ class GameView(context: Context) : View(context) {
         tmpRect.set(w / 2f - dp(150f), h / 2f - dp(140f), w / 2f + dp(150f), h / 2f + dp(208f))
         fill.color = PANEL
         c.drawRoundRect(tmpRect, dp(24f), dp(24f), fill)
+    }
+
+    /** The big button is the safe choice, so a stray tap doesn't lose anything. */
+    private fun drawConfirm(c: Canvas, confirm: Confirm) {
+        drawPopup(c)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        text.color = TEXT
+        text.textSize = dp(26f)
+        drawCentered(c, confirm.title, w / 2f, h / 2f - dp(84f))
+        text.color = MUTED
+        text.textSize = dp(16f)
+        drawCentered(c, confirm.line1, w / 2f, h / 2f - dp(24f))
+        drawCentered(c, confirm.line2, w / 2f, h / 2f)
+        drawButton(c, overlayBtn, "KEEP PLAYING", ACCENT, GLYPH, dp(20f))
+        text.color = DANGER
+        text.textSize = dp(17f)
+        drawCentered(c, confirm.action, overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
+    }
+
+    private fun drawPaused(c: Canvas) {
+        drawPopup(c)
+        val w = width.toFloat()
+        val h = height.toFloat()
 
         // big pause glyph
         fill.color = ACCENT
@@ -1044,7 +1151,10 @@ class GameView(context: Context) : View(context) {
             text.color = GOLD; text.alpha = alpha
             drawCentered(c, "CLEARED!", w / 2f, h / 2f - dp(92f))
             text.color = MUTED; text.alpha = alpha; text.textSize = dp(15f)
-            drawCentered(c, "Level $level complete", w / 2f, h / 2f - dp(58f))
+            drawCentered(
+                c, if (level < TOTAL) "Level $level of $TOTAL complete" else "All $TOTAL levels complete",
+                w / 2f, h / 2f - dp(58f)
+            )
             drawStars(c, w / 2f, h / 2f + dp(4f), dp(22f), earnedStars, alpha)
         } else {
             text.color = DANGER; text.alpha = alpha
@@ -1056,7 +1166,11 @@ class GameView(context: Context) : View(context) {
         }
         text.alpha = 255
 
-        drawButton(c, overlayBtn, if (state == State.WON) "NEXT LEVEL" else "TRY AGAIN", ACCENT, GLYPH, dp(20f), alpha)
+        drawButton(c, overlayBtn, when {
+            state == State.LOST -> "TRY AGAIN"
+            level < TOTAL -> "NEXT LEVEL"
+            else -> "PLAY AGAIN"
+        }, ACCENT, GLYPH, dp(20f), alpha)
         text.color = MUTED; text.textSize = dp(16f); text.alpha = alpha
         drawCentered(c, "Menu", overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
         text.alpha = 255

@@ -53,22 +53,114 @@ class Board(val cols: Int, val rows: Int) {
     fun freeArrows(): List<Arrow> = arrows().filter { blocker(it) == null }
 }
 
-/** How hard a board is to solve. */
+/** Difficulty tiers. Each has its own board size. [LevelPlan] decides which level gets which tier. */
+enum class Tier(
+    val label: String,
+    /** How many of the levels are in this tier. */
+    val count: Int,
+    /** The board is [size] x [size] cells. */
+    val size: Int,
+    /** Wrong moves allowed, counting the one that ends the level. */
+    val hearts: Int,
+    val hints: Int
+) {
+    EASY("Easy", 60, 6, 3, 3),
+    MEDIUM("Medium", 100, 8, 3, 3),
+    HARD("Hard", 120, 10, 3, 3),
+    SUPER_HARD("Super Hard", 120, 12, 3, 3),
+    EXTREME("Extreme", 100, 15, 1, 1);
+
+    companion object {
+        fun of(level: Int): Tier = LevelPlan.tier(level)
+    }
+}
+
+/**
+ * The order of the tiers: a random mix that is the same for every player. The first levels are
+ * Easy, the last ones are Extreme, and [allowed] holds the rules for the levels in between.
+ */
+object LevelPlan {
+
+    private const val FIXED = 5
+    private const val MAX_IN_A_ROW = 2
+    private val total = Tier.entries.sumOf { it.count }
+    /** Indexed by level; index 0 is unused. */
+    private val tiers = arrange()
+    private val progress = DoubleArray(total + 1).also { p ->
+        for (tier in Tier.entries) {
+            val levels = (1..total).filter { tiers[it] == tier }
+            levels.forEachIndexed { i, level -> p[level] = i.toDouble() / (levels.size - 1) }
+        }
+    }
+
+    fun tier(level: Int): Tier = tiers[level.coerceIn(1, total)]
+
+    /** 0 at the first level of its tier, 1 at the last, so later levels of a tier are harder. */
+    fun progress(level: Int): Double = progress[level]
+
+    fun allowed(level: Int, tier: Tier): Boolean = when {
+        level <= FIXED -> tier == Tier.EASY
+        level > total - FIXED -> tier == Tier.EXTREME
+        level <= 75 && tier == Tier.EXTREME -> false
+        level > total - 125 && tier == Tier.EASY -> false
+        level > total - 25 && (tier == Tier.MEDIUM || tier == Tier.HARD) -> false
+        else -> true
+    }
+
+    private fun arrange(): Array<Tier> {
+        val rnd = Random(20_261_222)
+        val middle = FIXED + 1..total - FIXED
+        val deck = Tier.entries.flatMap { t ->
+            val fixed = if (t == Tier.EASY || t == Tier.EXTREME) FIXED else 0
+            List(t.count - fixed) { t }
+        }.shuffled(rnd)
+        val plan = Array(total + 1) { level ->
+            when {
+                level <= FIXED -> Tier.EASY
+                level in middle -> deck[level - middle.first]
+                else -> Tier.EXTREME
+            }
+        }
+
+        fun fits(level: Int): Boolean {
+            if (!allowed(level, plan[level])) return false
+            // No run longer than MAX_IN_A_ROW may include this level.
+            for (start in level - MAX_IN_A_ROW..level) {
+                val end = start + MAX_IN_A_ROW
+                if (start >= 1 && end <= middle.last && (start..end).all { plan[it] == plan[level] }) return false
+            }
+            return true
+        }
+
+        // Swap each misplaced level with random others until both fit.
+        var misplaced = middle.filterNot(::fits)
+        while (misplaced.isNotEmpty()) {
+            for (a in misplaced) {
+                if (fits(a)) continue
+                for (attempt in 1..1000) {
+                    val b = middle.random(rnd)
+                    val old = plan[a]
+                    plan[a] = plan[b]
+                    plan[b] = old
+                    if (fits(a) && fits(b)) break
+                    plan[b] = plan[a]
+                    plan[a] = old
+                }
+            }
+            misplaced = middle.filterNot(::fits)
+        }
+        return plan
+    }
+}
+
+/** Measurements of how hard a board is to solve. */
 data class Difficulty(
     /** Rounds needed if every free arrow is removed each round = longest chain of dependencies. */
     val rounds: Int,
     /** Arrows that can be tapped safely at the start. Fewer means more traps. */
     val freeAtStart: Int,
     val arrows: Int
-) {
-    val label: String
-        get() = when {
-            rounds <= 3 -> "Easy"
-            rounds <= 7 -> "Medium"
-            rounds <= 14 -> "Hard"
-            else -> "Expert"
-        }
-}
+)
 
 /** Solves a copy of [this] by removing all free arrows each round. Returns null if it gets stuck. */
 fun Board.analyze(): Difficulty? {
@@ -87,10 +179,32 @@ fun Board.analyze(): Difficulty? {
 
 object LevelGenerator {
 
-    private const val CANDIDATES = 16
+    const val TOTAL_LEVELS = 500
 
-    /** Rounds of moves the level should need: 3 at the start, rising by 1 every 2 levels. */
-    fun targetRounds(level: Int): Int = 3 + (level - 1) / 2
+    /** What a level's boards are built from. */
+    private class Spec(
+        val size: Int,
+        /** Smallest and largest share of the cells to fill. The hardest board in between is kept. */
+        val minFill: Double,
+        val maxFill: Double,
+        /** Chance that an arrow is placed where it blocks the most free arrows, not at random. */
+        val trap: Double,
+        /** Boards to build. The hardest one is kept, except in the Easy tier. */
+        val candidates: Int
+    )
+
+    private fun spec(level: Int): Spec {
+        val tier = Tier.of(level)
+        val p = LevelPlan.progress(level)
+        fun ramp(from: Double, to: Double) = from + (to - from) * p
+        return when (tier) {
+            Tier.EASY -> ramp(0.30, 0.60).let { Spec(tier.size, it, it, ramp(0.0, 0.35), 1) }
+            Tier.MEDIUM -> ramp(0.60, 0.68).let { Spec(tier.size, it, it, ramp(0.40, 0.60), 4) }
+            Tier.HARD -> Spec(tier.size, 0.65, 0.75, ramp(0.65, 0.80), 6)
+            Tier.SUPER_HARD -> Spec(tier.size, 0.65, 0.85, ramp(0.85, 0.93), 8)
+            Tier.EXTREME -> Spec(tier.size, 0.70, 0.95, ramp(0.98, 1.0), 12)
+        }
+    }
 
     /**
      * Builds the level in reverse removal order: each new arrow only gets a direction whose
@@ -98,89 +212,112 @@ object LevelGenerator {
      * placed after it, so "is blocked by" always points to a newer arrow. That means there are
      * no cycles and the board is solvable from any state the player can reach.
      *
-     * Several candidate boards are built and the one closest to [targetRounds] is kept. Ties
-     * go to the board with the fewest arrows that are safe to tap at the start.
+     * Several candidate boards are built and the one with the fewest safe moves is kept: few
+     * free arrows at the start, and few per round after that.
      */
     fun generate(level: Int): Board {
+        require(level in 1..TOTAL_LEVELS) { "No level $level" }
         val rnd = Random(level * 7919L + 104729L)
-        val cols = (4 + (level - 1) / 4).coerceAtMost(9)
-        val rows = (cols + (level - 1) / 5).coerceAtMost(12)
-        val fill = (0.5 + level * 0.025).coerceAtMost(0.9)
-        val chainBias = (0.1 + level * 0.035).coerceAtMost(0.85)
-        val longPathBias = (0.45 + level * 0.02).coerceAtMost(0.85)
-        val target = targetRounds(level)
-
-        var best: Board? = null
-        var bestScore = Double.MAX_VALUE
-        repeat(CANDIDATES) {
-            val b = build(cols, rows, fill, chainBias, longPathBias, rnd)
-            val d = b.analyze() ?: return@repeat
-            val trapScore = if (level > 2) d.freeAtStart.toDouble() / d.arrows else 0.0
-            val score = kotlin.math.abs(d.rounds - target) * 10.0 + trapScore
-            if (score < bestScore) {
-                bestScore = score
-                best = b
-            }
+        val spec = spec(level)
+        return (1..spec.candidates).map { build(spec, rnd) }.minBy { b ->
+            val d = b.analyze()!!
+            (d.freeAtStart + d.arrows.toDouble() / d.rounds) / d.arrows
         }
-        return best ?: build(cols, rows, fill, 0.0, longPathBias, rnd)
     }
 
-    private fun build(
-        cols: Int, rows: Int, fill: Double, chainBias: Double, longPathBias: Double, rnd: Random
-    ): Board {
-        val board = Board(cols, rows)
-        val cells = cols * rows
-        val target = (cells * fill).toInt().coerceAtLeast(3)
-        // cover[c] = longest chain of arrows that would have to wait for an arrow placed on cell c
-        val cover = IntArray(cells)
-        val dead = BooleanArray(cells)
-        var id = 0
+    private fun build(spec: Spec, rnd: Random): Board {
+        val n = spec.size
+        val board = Board(n, n)
+        val minCount = (n * n * spec.minFill).toInt()
+        val maxCount = (n * n * spec.maxFill).toInt()
+        val placed = ArrayList<Arrow>(maxCount)
+        var freeCount = 0
+        // Any board along the way is a valid level, so remember where the share of free arrows was lowest.
+        var bestShare = Double.MAX_VALUE
+        var bestCount = 0
+        // Per cell: how many free arrows an arrow placed there would block...
+        val blocks = IntArray(n * n)
+        // ...and the longest chain of arrows that would have to wait for it.
+        val chain = IntArray(n * n)
+        val free = BooleanArray(n * n)
+        var longest = 1
 
-        while (board.count < target) {
-            val open = (0 until cells).filter { !dead[it] && board[it % cols, it / cols] == null }
-            if (open.isEmpty()) break
-            val cell = if (rnd.nextDouble() < chainBias) {
-                // Extend the longest chain: sit in the path of the arrow with the most waiters.
-                val top = open.maxOf { cover[it] }
-                open.filter { cover[it] == top }.random(rnd)
-            } else {
-                open.random(rnd)
+        while (placed.size < maxCount) {
+            val smart = rnd.nextDouble() < spec.trap
+            var bestScore = Double.NEGATIVE_INFINITY
+            var bestCell = -1
+            var bestDir = Dir.UP
+            for (cell in 0 until n * n) {
+                val x = cell % n
+                val y = cell / n
+                if (board[x, y] != null) continue
+                for (dir in Dir.entries) {
+                    if (board.blockerFrom(x, y, dir) != null) continue
+                    val score = if (smart) {
+                        val path = pathLength(n, x, y, dir)
+                        val depth = minOf(x, y, n - 1 - x, n - 1 - y)
+                        // Fill the middle first, while there's still room outside to block it. An arrow
+                        // at the edge pointing out can never be blocked, so avoid those.
+                        blocks[cell] * 4.0 + chain[cell] * 1.5 / longest + depth * 3.0 +
+                            (if (path == 0) -6.0 else path * 0.1) + rnd.nextDouble() * 0.5
+                    } else {
+                        rnd.nextDouble()
+                    }
+                    if (score > bestScore) {
+                        bestScore = score
+                        bestCell = cell
+                        bestDir = dir
+                    }
+                }
             }
-            val x = cell % cols
-            val y = cell / cols
-            val clear = Dir.entries.filter { board.blockerFrom(x, y, it) == null }
-            if (clear.isEmpty()) {
-                // Placing arrows only removes options, so this cell can never be used again.
-                dead[cell] = true
-                continue
-            }
-            val dir = if (rnd.nextDouble() < longPathBias) {
-                // Longer paths leave more room for later arrows to block them, so there are more dependencies.
-                val longest = clear.maxOf { pathLength(board, x, y, it) }
-                clear.filter { pathLength(board, x, y, it) == longest }.random(rnd)
-            } else {
-                clear.random(rnd)
-            }
-            board.place(Arrow(id++, x, y, dir))
+            if (bestCell < 0) break // no cell has a clear path left
 
-            // Everything waiting on this cell now waits on the new arrow too, so its chain is one longer.
-            val height = cover[cell] + 1
-            var cx = x + dir.dx
-            var cy = y + dir.dy
-            while (board.inside(cx, cy)) {
-                val c = cy * cols + cx
-                if (height > cover[c]) cover[c] = height
-                cx += dir.dx
-                cy += dir.dy
+            val x = bestCell % n
+            val y = bestCell / n
+            // The nearest arrow on each side stops being free if it points here.
+            for (side in Dir.entries) {
+                val a = board.blockerFrom(x, y, side) ?: continue
+                if (a.dir.dx != -side.dx || a.dir.dy != -side.dy || !free[a.y * n + a.x]) continue
+                free[a.y * n + a.x] = false
+                freeCount--
+                forEachOnPath(n, a.x, a.y, a.dir) { blocks[it]-- }
+            }
+            val arrow = Arrow(placed.size, x, y, bestDir)
+            board.place(arrow)
+            placed += arrow
+            free[bestCell] = true
+            freeCount++
+            val share = freeCount.toDouble() / placed.size
+            if (placed.size >= minCount && share <= bestShare) {
+                bestShare = share
+                bestCount = placed.size
+            }
+            val height = chain[bestCell] + 1
+            if (height > longest) longest = height
+            forEachOnPath(n, x, y, bestDir) {
+                blocks[it]++
+                // Everything waiting on this cell now waits on the new arrow too.
+                if (height > chain[it]) chain[it] = height
             }
         }
-        return board
+        if (bestCount == 0) return board // ran out of room early
+        return Board(n, n).also { b -> placed.take(bestCount).forEach { b.place(it) } }
     }
 
-    private fun pathLength(b: Board, x: Int, y: Int, d: Dir): Int = when (d) {
+    private inline fun forEachOnPath(n: Int, x: Int, y: Int, dir: Dir, action: (Int) -> Unit) {
+        var cx = x + dir.dx
+        var cy = y + dir.dy
+        while (cx in 0 until n && cy in 0 until n) {
+            action(cy * n + cx)
+            cx += dir.dx
+            cy += dir.dy
+        }
+    }
+
+    private fun pathLength(n: Int, x: Int, y: Int, d: Dir): Int = when (d) {
         Dir.UP -> y
-        Dir.DOWN -> b.rows - 1 - y
+        Dir.DOWN -> n - 1 - y
         Dir.LEFT -> x
-        Dir.RIGHT -> b.cols - 1 - x
+        Dir.RIGHT -> n - 1 - x
     }
 }

@@ -14,6 +14,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         game = GameView(this)
+        game.onExit = { finishAndRemoveTask() } // onPause saves the level first
         setContentView(game)
         hideSystemBars()
         if (Build.VERSION.SDK_INT >= 33) {

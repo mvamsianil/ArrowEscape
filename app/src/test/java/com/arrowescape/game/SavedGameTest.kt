@@ -11,7 +11,7 @@ class SavedGameTest {
 
     @Test
     fun roundTripKeepsAHalfPlayedLevel() {
-        for (level in listOf(1, 7, 20, 60)) {
+        for (level in listOf(1, 61, 161, 281, 401)) {
             val board = LevelGenerator.generate(level)
             val difficulty = board.analyze()!!
             repeat(3) { board.remove(board.freeArrows().first()) }
