@@ -1,4 +1,4 @@
-package com.arrowescape.game
+package com.flyarrow.game
 
 import kotlin.math.min
 

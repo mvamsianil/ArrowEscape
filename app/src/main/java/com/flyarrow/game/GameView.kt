@@ -1,4 +1,4 @@
-package com.arrowescape.game
+package com.flyarrow.game
 
 import android.content.Context
 import android.graphics.Canvas
@@ -91,7 +91,7 @@ class GameView(context: Context) : View(context) {
         Color.rgb((Color.red(c) * f).toInt(), (Color.green(c) * f).toInt(), (Color.blue(c) * f).toInt())
 
     // ---- persistent progress ----
-    private val prefs = context.getSharedPreferences("arrow_escape", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("fly_arrow", Context.MODE_PRIVATE)
     private var theme = Theme.named(prefs.getString("theme", null))
     private var unlocked = prefs.getInt("unlocked", 1).coerceIn(1, TOTAL)
     /** Best stars per level, 0 if it hasn't been cleared. Index 0 is unused. */

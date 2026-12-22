@@ -1,4 +1,4 @@
-package com.arrowescape.game
+package com.flyarrow.game
 
 /**
  * A level in progress, stored so it survives Android closing the app. The remaining arrows are

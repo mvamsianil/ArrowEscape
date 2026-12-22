@@ -1,4 +1,4 @@
-package com.arrowescape.game
+package com.flyarrow.game
 
 import android.annotation.TargetApi
 import android.app.Activity

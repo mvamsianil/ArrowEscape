@@ -1,4 +1,4 @@
-package com.arrowescape.game
+package com.flyarrow.game
 
 import java.time.DayOfWeek
 import java.time.LocalDate

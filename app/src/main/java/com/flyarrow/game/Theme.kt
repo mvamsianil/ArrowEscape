@@ -1,4 +1,4 @@
-package com.arrowescape.game
+package com.flyarrow.game
 
 /** Colours of the whole game. Colours that end in "Text" are for text on [bg] or [panel]. */
 enum class Theme(

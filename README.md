@@ -2,7 +2,7 @@
 
 # Fly Arrow
 
-![Version](https://img.shields.io/badge/version-2.7.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.0.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,9 +10,9 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-*Called Arrow Escape up to version 2.6.0. The repository, app ID and APK files keep the old name.*
+*Called Arrow Escape up to version 2.6.0.*
 
-**Current version: 2.7.0** · [Download the APK](releases/ArrowEscape.v2.7.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.0.0** · [Download the APK](releases/FlyArrow.v3.0.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -144,7 +144,7 @@ Later levels of a tier are harder than earlier ones.
 ```
 app/src/main/
 ├── AndroidManifest.xml
-├── java/com/arrowescape/game/
+├── java/com/flyarrow/game/
 │   ├── MainActivity.kt   # Full-screen activity; forwards back, pause and destroy events
 │   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
@@ -161,20 +161,20 @@ app/src/main/
 app/src/test/.../LevelGeneratorTest.kt  # Solvability, determinism, difficulty-curve tests
 docs/icon-512.png         # 512×512 icon (store listing / README)
 docs/screenshots/         # README images
-releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<version>.apk
+releases/                 # Prebuilt APKs, one per version: FlyArrow.v<version>.apk
 ```
 
 ---
 
 ## Install the APK
 
-1. Download [`releases/ArrowEscape.v2.7.0.apk`](releases/ArrowEscape.v2.7.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/FlyArrow.v3.0.0.apk`](releases/FlyArrow.v3.0.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/ArrowEscape.v2.7.0.apk
+adb install releases/FlyArrow.v3.0.0.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -195,7 +195,7 @@ adb install releases/ArrowEscape.v2.7.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\ArrowEscape.v2.7.0.apk
+# Output: app\build\outputs\apk\debug\FlyArrow.v3.0.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -219,8 +219,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.7.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `11` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.0.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `12` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -229,7 +229,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
+Saved player data (`SharedPreferences`, file `fly_arrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
 
 ---
 
@@ -245,7 +245,7 @@ The project uses [Semantic Versioning](https://semver.org). **Every commit bumps
 
 For each version:
 1. Update `appVersion` and `appVersionCode` (+1) in `app/build.gradle.kts`.
-2. Build it. The APK is named `ArrowEscape.v<version>.apk`. Copy it into `releases/`.
+2. Build it. The APK is named `FlyArrow.v<version>.apk`. Copy it into `releases/`.
 3. Add an entry to the changelog below and update the version badge and download links.
 4. Commit with a message in this format, then tag `v<version>`:
 
@@ -256,6 +256,11 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.0.0 (2026-12-22)
+- **New app ID:** `com.flyarrow.game`, to match the name Fly Arrow. The code package, saved data file and project name changed with it.
+- APKs are now named `FlyArrow.v<version>.apk`. The older ones in `releases/` were renamed too, but still install the old app.
+- **Breaking:** Android treats this as a new app. It installs next to Arrow Escape and starts at level 1.
 
 ### 2.7.0 (2026-12-22)
 - **The game is now called Fly Arrow,** in the launcher, on the home screen and in TalkBack. It installs as an update, so progress is kept.
@@ -317,7 +322,7 @@ For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launch
 - Developer credits (name and a tappable email) at the bottom of the home screen.
 - Launcher icon now also ships as PNGs for every density (mdpi–xxxhdpi) plus a round variant, so a custom icon shows in launchers, installers and file managers instead of the default one.
 - 512×512 icon added in `docs/`.
-- APKs are now named `ArrowEscape.v<version>.apk`. The 1.0.0 APK was renamed to match.
+- APKs are now named `FlyArrow.v<version>.apk`. The 1.0.0 APK was renamed to match.
 - Every commit now bumps the version, and commit messages follow a set format.
 
 ### 1.0.0 (2026-12-22)
