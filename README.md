@@ -2,7 +2,7 @@
 
 # Fly Arrow
 
-![Version](https://img.shields.io/badge/version-3.0.1-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.1.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.0.1** · [Download the APK](releases/FlyArrow.v3.0.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.1.0** · [Download the APK](releases/FlyArrow.v3.1.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -135,7 +135,7 @@ Later levels of a tier are harder than earlier ones.
 | Target / Compile SDK | 34 (Android 14) |
 | Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
 | Tests | JUnit 4: level generator, daily puzzle, zoom, theme contrast, saved games and timer (`app/src/test`) |
-| APK size | ~850 KB |
+| APK size | ~90 KB |
 
 ## Project structure
 
@@ -166,16 +166,16 @@ releases/                 # Prebuilt APKs, one per version: FlyArrow.v<version>.
 
 ## Install the APK
 
-1. Download [`releases/FlyArrow.v3.0.1.apk`](releases/FlyArrow.v3.0.1.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/FlyArrow.v3.1.0.apk`](releases/FlyArrow.v3.1.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/FlyArrow.v3.0.1.apk
+adb install releases/FlyArrow.v3.1.0.apk
 ```
 
-> The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
+> From 3.1.0 the APK is signed with the release key. Fly Arrow 3.0.0 and 3.0.1 were signed with a debug key, so uninstall those first. Android reports a conflict otherwise.
 
 ## Build from source
 
@@ -192,15 +192,33 @@ adb install releases/FlyArrow.v3.0.1.apk
 **Command line (Windows):**
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
-.\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\FlyArrow.v3.0.1.apk
+.\gradlew.bat assembleRelease
+# Output: app\build\outputs\apk\release\FlyArrow.v3.1.0.apk
 ```
 
 **Command line (macOS / Linux):**
 ```bash
 export JAVA_HOME=/path/to/jdk-21
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
+
+### Release signing
+
+The release key is **not** in this repository. The build looks for it in `.flyarrow` in your user folder:
+
+```
+.flyarrow/
+├── flyarrow-release.jks
+└── keystore.properties    # storeFile, storePassword, keyAlias, keyPassword
+```
+
+| File | Signed with | Installs on a phone |
+|---|---|---|
+| `FlyArrow.v<version>.apk` | release key | Yes |
+| `FlyArrow.v<version>-debug.apk` | debug key | Yes, for development |
+| `FlyArrow.v<version>-unsigned.apk` | nothing, because the key wasn't found | No |
+
+Keep a private backup of the `.flyarrow` folder. Without the key, updates can't be installed over the existing app.
 
 **Run the tests:**
 ```bash
@@ -217,8 +235,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.0.1` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `13` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.1.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `14` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -243,7 +261,7 @@ The project uses [Semantic Versioning](https://semver.org). **Every commit bumps
 
 For each version:
 1. Update `appVersion` and `appVersionCode` (+1) in `app/build.gradle.kts`.
-2. Build it. The APK is named `FlyArrow.v<version>.apk`. Copy it into `releases/`.
+2. Build it with `assembleRelease`. The signed APK is named `FlyArrow.v<version>.apk`. Copy it into `releases/`.
 3. Add an entry to the changelog below and update the version badge and download links.
 4. Commit with a message in this format, then tag `v<version>`:
 
@@ -254,6 +272,11 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.1.0 (2026-12-22)
+- **Signed release APK,** built with the project's own release key. It's also about 10× smaller, because unused code is removed.
+- Debug and unsigned builds now say so in their file name, so an APK that can't be installed isn't mistaken for the release.
+- Note: uninstall Fly Arrow 3.0.0 or 3.0.1 before installing this one, because the signing key changed.
 
 ### 3.0.1 (2026-12-22)
 - Removed the last mentions of the game's old name. Nothing changes in the game itself.
@@ -335,7 +358,7 @@ For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launch
 
 ## Roadmap
 
-- Release signing and a Play Store build (AAB)
+- Play Store build (AAB) with the current target SDK
 - Arrows that span several cells
 - Timed and move-limited challenge modes
 - Tablet and landscape layouts

@@ -1,11 +1,20 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "3.0.1"
-val appVersionCode = 13
+val appVersion = "3.1.0"
+val appVersionCode = 14
+
+// The release key lives outside the project, so it can't end up on GitHub. See "Release signing" in the README.
+val signingDir = File(System.getProperty("user.home"), ".flyarrow")
+val signing = Properties().apply {
+    File(signingDir, "keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+val canSign = signing.containsKey("storeFile")
 
 android {
     namespace = "com.flyarrow.game"
@@ -19,8 +28,18 @@ android {
         versionName = appVersion
     }
 
+    signingConfigs {
+        if (canSign) create("release") {
+            storeFile = File(signingDir, signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("storePassword")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
@@ -30,11 +49,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // APK file name: FlyArrow.v<version>.apk
+    // The signed release is FlyArrow.v<version>.apk. Other builds say what they are, so they can't be mixed up.
     applicationVariants.all {
+        val suffix = if (buildType.name != "release") "-${buildType.name}" else if (canSign) "" else "-unsigned"
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "FlyArrow.v$appVersion.apk"
+                "FlyArrow.v$appVersion$suffix.apk"
         }
     }
 
