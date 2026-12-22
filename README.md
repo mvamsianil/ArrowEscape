@@ -2,7 +2,7 @@
 
 # Fly Arrow
 
-![Version](https://img.shields.io/badge/version-3.1.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.2.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.1.0** · [Download the APK](releases/FlyArrow.v3.1.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.2.0** · [Download the APK](releases/FlyArrow.v3.2.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -132,8 +132,8 @@ Later levels of a tier are harder than earlier ones.
 | Storage | `SharedPreferences` |
 | Dependencies | **None.** Only the Android framework and the Kotlin stdlib. |
 | Min SDK | 26 (Android 8.0) |
-| Target / Compile SDK | 34 (Android 14) |
-| Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
+| Target / Compile SDK | 36 (Android 16) |
+| Build | Gradle 8.11.1, Android Gradle Plugin 8.10.1 |
 | Tests | JUnit 4: level generator, daily puzzle, zoom, theme contrast, saved games and timer (`app/src/test`) |
 | APK size | ~90 KB |
 
@@ -166,13 +166,13 @@ releases/                 # Prebuilt APKs, one per version: FlyArrow.v<version>.
 
 ## Install the APK
 
-1. Download [`releases/FlyArrow.v3.1.0.apk`](releases/FlyArrow.v3.1.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/FlyArrow.v3.2.0.apk`](releases/FlyArrow.v3.2.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/FlyArrow.v3.1.0.apk
+adb install releases/FlyArrow.v3.2.0.apk
 ```
 
 > From 3.1.0 the APK is signed with the release key. Fly Arrow 3.0.0 and 3.0.1 were signed with a debug key, so uninstall those first. Android reports a conflict otherwise.
@@ -180,10 +180,10 @@ adb install releases/FlyArrow.v3.1.0.apk
 ## Build from source
 
 **Requirements**
-- Android SDK with **Platform 34** (Android Studio installs this)
+- Android SDK with **Platform 36** (Android Studio installs this)
 - **JDK 17–21** to run Gradle
 
-> ⚠️ Recent Android Studio versions bundle **JDK 25**, which Gradle 8.9 can't run on. The build fails with an error that only shows a Java version string.
+> ⚠️ Recent Android Studio versions bundle **JDK 25**, which Gradle 8.11 can't run on. The build fails with an error that only shows a Java version string.
 > In Android Studio, go to **Settings → Build, Execution, Deployment → Build Tools → Gradle → Gradle JDK** and choose a JDK 17 or 21.
 > On the command line, set `JAVA_HOME` to a JDK 17 or 21.
 
@@ -193,7 +193,7 @@ adb install releases/FlyArrow.v3.1.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\FlyArrow.v3.1.0.apk
+# Output: app\build\outputs\apk\release\FlyArrow.v3.2.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -220,6 +220,15 @@ The release key is **not** in this repository. The build looks for it in `.flyar
 
 Keep a private backup of the `.flyarrow` folder. Without the key, updates can't be installed over the existing app.
 
+### Play Store bundle
+
+```
+gradlew bundleRelease
+# Output: app/build/outputs/bundle/release/FlyArrow.v<version>-release.aab
+```
+
+Google Play takes this `.aab` file. It can't be installed on a phone directly. The store text and images are in [`docs/store`](docs/store/listing.md), and the steps left are in [`PlayStoreRequirements.md`](PlayStoreRequirements.md).
+
 **Run the tests:**
 ```bash
 ./gradlew testDebugUnitTest      # Windows: .\gradlew.bat testDebugUnitTest
@@ -235,8 +244,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.1.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `14` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.2.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `15` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -272,6 +281,12 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.2.0 (2026-12-22)
+- **Targets Android 16** (API 36), as Google Play requires.
+- **Privacy policy** in the app, on the home screen, and in [PRIVACY.md](PRIVACY.md).
+- Signed app bundle (AAB) for Google Play.
+- Store listing text, banner and screenshots, and a Play Store checklist.
 
 ### 3.1.0 (2026-12-22)
 - **Signed release APK,** built with the project's own release key. It's also about 10× smaller, because unused code is removed.
@@ -358,7 +373,7 @@ For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launch
 
 ## Roadmap
 
-- Play Store build (AAB) with the current target SDK
+- Google Play release (see [PlayStoreRequirements.md](PlayStoreRequirements.md))
 - Arrows that span several cells
 - Timed and move-limited challenge modes
 - Tablet and landscape layouts

@@ -1,0 +1,59 @@
+# Google Play listing
+
+Copy these into Play Console. The character limits are Google's.
+
+## App name (30)
+
+```
+Fly Arrow: Tap Puzzle
+```
+
+## Short description (80)
+
+```
+Find the clear path and tap arrows off the board. 500 levels, no ads, offline.
+```
+
+## Full description (4,000)
+
+```
+Every arrow wants to fly. But only if its path is clear.
+
+Tap an arrow and it shoots off the board in the direction it points. If another arrow is in the way, you lose a heart. Find the right order, clear the board and earn three stars.
+
+500 LEVELS, FIVE DIFFICULTIES
+From quick Easy boards to Extreme ones with a single life. The difficulty is mixed, so you never know what comes next.
+
+A NEW PUZZLE EVERY DAY
+Play the daily puzzle and build your streak.
+
+BEAT YOUR BEST TIME
+Every level is timed, with a personal best for each difficulty.
+
+MADE TO BE COMFORTABLE
+• Hold an arrow to see its path before you commit
+• Zoom in on the big boards
+• Hints when you're stuck
+• Several themes, including a colour-blind one
+• Works with TalkBack
+• Turn sound and vibration off separately
+
+NO STRINGS ATTACHED
+No ads. No purchases. No account. No internet needed. Close the game at any time and carry on where you left off.
+
+Find the clear path. Let it fly.
+```
+
+## Images
+
+| Play Console field | File |
+|---|---|
+| App icon | `docs/icon-512.png` |
+| Feature graphic | `docs/store/feature-graphic.png` |
+| Phone screenshots | `docs/store/phone-1` to `phone-7` |
+| 7-inch and 10-inch tablet screenshots | `docs/store/tablet-1` to `tablet-4` |
+
+## Other fields
+
+- **Category:** Game, Puzzle
+- **Privacy policy:** https://github.com/mvamsianil/ArrowEscape/blob/main/PRIVACY.md (update it if the repository is renamed)

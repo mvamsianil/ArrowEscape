@@ -78,6 +78,7 @@ class GameView(context: Context) : View(context) {
         const val NEXT_PAGE_ID = 21
         const val DAILY_ID = 22
         const val THEME_ID = 23
+        const val PRIVACY_ID = 24
         /** Holding an arrow this long shows its path instead of tapping it. */
         const val HOLD_MS = 350L
         const val ARROW_ID = 1000
@@ -126,6 +127,9 @@ class GameView(context: Context) : View(context) {
 
     /** Closes the app. */
     var onExit: (() -> Unit)? = null
+
+    /** Shows the privacy policy. */
+    var onPrivacy: (() -> Unit)? = null
 
     private val versionName = context.packageManager.getPackageInfo(context.packageName, 0).versionName
 
@@ -235,6 +239,7 @@ class GameView(context: Context) : View(context) {
     private val levelsBtn = RectF()
     private val dailyBtn = RectF()
     private val themeBtn = RectF()
+    private val privacyBtn = RectF()
     private val prevPageBtn = RectF()
     private val nextPageBtn = RectF()
     private val pageArea = RectF()
@@ -353,6 +358,7 @@ class GameView(context: Context) : View(context) {
 
         val creditsY = h - safeBottom - dp(50f)
         creditsRect.set(w / 2f - dp(150f), creditsY - dp(20f), w / 2f + dp(150f), creditsY + dp(20f))
+        privacyBtn.set(w / 2f, creditsY + dp(9f), w / 2f + dp(130f), creditsY + dp(50f))
         // On short screens the menu moves up to make room for the credits.
         val playY = min(h * 0.66f, creditsY - dp(52f + 12f + 52f + 14f + 68f))
         playBtn.set(w / 2f - dp(120f), playY, w / 2f + dp(120f), playY + dp(68f))
@@ -839,6 +845,7 @@ class GameView(context: Context) : View(context) {
                 playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
+                privacyBtn.contains(x, y) -> { sfx.click(); onPrivacy?.invoke() }
                 themeBtn.contains(x, y) -> { sfx.click(); changeTheme() }
                 dailyBtn.contains(x, y) -> { sfx.click(); startLevel(Daily.level(Daily.today())) }
                 levelsBtn.contains(x, y) -> { sfx.click(); openLevels() }
@@ -988,6 +995,7 @@ class GameView(context: Context) : View(context) {
                 CREDITS_ID, "Developer: $DEVELOPER. Email: $DEVELOPER_EMAIL. Version $versionName",
                 RectF(creditsRect.left, creditsRect.top - dp(24f), creditsRect.right, creditsRect.bottom + dp(14f)), clickable = false
             )
+            items += A11yItem(PRIVACY_ID, "Privacy policy", privacyBtn)
             return items
         }
 
@@ -1166,7 +1174,9 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, "Developer: $DEVELOPER", w / 2f, ey - dp(24f))
         drawCentered(c, "Email: $DEVELOPER_EMAIL", w / 2f, ey)
         text.textSize = dp(12f)
-        drawCentered(c, "Version $versionName", w / 2f, ey + dp(23f))
+        drawCentered(c, "Version $versionName", w / 2f - dp(58f), ey + dp(24f))
+        text.color = theme.accentText
+        drawCentered(c, "Privacy policy", w / 2f + dp(58f), ey + dp(24f))
     }
 
     /** The four tile colours of the theme and its name. */

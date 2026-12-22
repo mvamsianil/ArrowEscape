@@ -1,6 +1,7 @@
 package com.flyarrow.game
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -15,12 +16,21 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         game = GameView(this)
         game.onExit = { finishAndRemoveTask() } // onPause saves the level first
+        game.onPrivacy = ::showPrivacyPolicy
         setContentView(game)
         hideSystemBars()
         if (Build.VERSION.SDK_INT >= 33) {
             val back = BackHandler(this) { game.onBack() }
             game.onBackNeededChanged = back::setEnabled
         }
+    }
+
+    private fun showPrivacyPolicy() {
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(R.string.privacy_title)
+            .setMessage(R.string.privacy_text)
+            .setPositiveButton(R.string.close, null)
+            .show()
     }
 
     override fun onPause() {
@@ -40,7 +50,9 @@ class MainActivity : Activity() {
 
     private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
+            // Always the case from Android 15 on.
+            @Suppress("DEPRECATION")
+            if (Build.VERSION.SDK_INT < 35) window.setDecorFitsSystemWindows(false)
             window.insetsController?.let {
                 it.hide(WindowInsets.Type.systemBars())
                 it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

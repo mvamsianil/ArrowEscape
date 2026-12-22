@@ -6,8 +6,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "3.1.0"
-val appVersionCode = 14
+val appVersion = "3.2.0"
+val appVersionCode = 15
 
 // The release key lives outside the project, so it can't end up on GitHub. See "Release signing" in the README.
 val signingDir = File(System.getProperty("user.home"), ".flyarrow")
@@ -16,14 +16,17 @@ val signing = Properties().apply {
 }
 val canSign = signing.containsKey("storeFile")
 
+// Names the app bundle: FlyArrow.v<version>-release.aab
+base.archivesName = "FlyArrow.v$appVersion"
+
 android {
     namespace = "com.flyarrow.game"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.flyarrow.game"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
     }
