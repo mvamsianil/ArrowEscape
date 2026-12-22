@@ -971,7 +971,7 @@ class GameView(context: Context) : View(context) {
             val lives = if (tier.hearts == 1) ", one life" else ""
             val stars = stars[selectedLevel]
             items += A11yItem(
-                STATUS_ID, "Arrow Escape. Tap an arrow to send it flying. Blocked arrows cost a heart.",
+                STATUS_ID, "Fly Arrow. Tap an arrow to send it flying. Blocked arrows cost a heart.",
                 RectF(0f, height * 0.24f - dp(30f), w, height * 0.24f + dp(136f)), clickable = false
             )
             items += A11yItem(PREV_ID, "Previous level", prevBtn, enabled = selectedLevel > 1)
@@ -1122,9 +1122,9 @@ class GameView(context: Context) : View(context) {
 
         text.color = theme.text
         text.textSize = dp(46f)
-        drawCentered(c, "ARROW", w / 2f, h * 0.24f)
+        drawCentered(c, "FLY", w / 2f, h * 0.24f)
         text.color = theme.goldText
-        drawCentered(c, "ESCAPE", w / 2f, h * 0.24f + dp(54f))
+        drawCentered(c, "ARROW", w / 2f, h * 0.24f + dp(54f))
         text.color = theme.muted
         text.textSize = dp(15f)
         drawCentered(c, "Tap an arrow to send it flying.", w / 2f, h * 0.24f + dp(104f))
