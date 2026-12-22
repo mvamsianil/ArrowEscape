@@ -1,6 +1,9 @@
 package com.arrowescape.game
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -37,6 +40,8 @@ class GameView(context: Context) : View(context) {
         val DANGER = Color.parseColor("#FF4D5E")
         val GOLD = Color.parseColor("#FFD166")
         val ACCENT = Color.parseColor("#4ECDC4")
+        const val DEVELOPER = "Vamsi"
+        const val DEVELOPER_EMAIL = "mvamsianil@gmail.com"
     }
 
     private fun tileColor(d: Dir) = when (d) {
@@ -107,6 +112,7 @@ class GameView(context: Context) : View(context) {
     private val nextBtn = RectF()
     private val overlayBtn = RectF()
     private val overlayMenuBtn = RectF()
+    private val emailRect = RectF()
     private val dropdown = RectF()
     private val muteItem = RectF()
     private val pauseItem = RectF()
@@ -197,6 +203,9 @@ class GameView(context: Context) : View(context) {
         val selY = h * 0.54f
         prevBtn.set(w / 2f - dp(140f), selY - dp(30f), w / 2f - dp(80f), selY + dp(30f))
         nextBtn.set(w / 2f + dp(80f), selY - dp(30f), w / 2f + dp(140f), selY + dp(30f))
+
+        val emailY = h - safeBottom - dp(34f)
+        emailRect.set(w / 2f - dp(150f), emailY - dp(20f), w / 2f + dp(150f), emailY + dp(20f))
 
         overlayBtn.set(w / 2f - dp(110f), h / 2f + dp(70f), w / 2f + dp(110f), h / 2f + dp(128f))
         overlayMenuBtn.set(w / 2f - dp(110f), h / 2f + dp(140f), w / 2f + dp(110f), h / 2f + dp(184f))
@@ -340,6 +349,16 @@ class GameView(context: Context) : View(context) {
         sfx.click()
     }
 
+    private fun openEmail() {
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$DEVELOPER_EMAIL"))
+            .putExtra(Intent.EXTRA_SUBJECT, "Arrow Escape feedback")
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // No mail app installed; nothing to do.
+        }
+    }
+
     private fun exitToMenu() {
         selectedLevel = level
         state = State.MENU
@@ -363,6 +382,7 @@ class GameView(context: Context) : View(context) {
                 playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
+                emailRect.contains(x, y) -> { sfx.click(); openEmail() }
             }
             State.PLAYING -> when {
                 paused -> when {
@@ -455,6 +475,22 @@ class GameView(context: Context) : View(context) {
         drawStars(c, w / 2f, selY + dp(36f), dp(9f), stars, 255)
 
         drawButton(c, playBtn, if (selectedLevel < unlocked) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
+
+        // Developer credits
+        val ey = emailRect.centerY()
+        fill.color = BG
+        fill.alpha = 220
+        tmpRect.set(emailRect.left, ey - dp(46f), emailRect.right, emailRect.bottom + dp(4f))
+        c.drawRoundRect(tmpRect, dp(14f), dp(14f), fill)
+        fill.alpha = 255
+        stroke.color = DOT
+        stroke.strokeWidth = dp(1f)
+        c.drawLine(w / 2f - dp(60f), ey - dp(52f), w / 2f + dp(60f), ey - dp(52f), stroke)
+        text.textSize = dp(14f)
+        text.color = MUTED
+        drawCentered(c, "Developer: $DEVELOPER", w / 2f, ey - dp(24f))
+        text.color = ACCENT
+        drawCentered(c, "Email: $DEVELOPER_EMAIL", w / 2f, ey)
     }
 
     private fun drawChevron(c: Canvas, cx: Float, cy: Float, side: Int, enabled: Boolean) {

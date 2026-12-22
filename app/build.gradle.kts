@@ -3,11 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val appVersion = "1.0.0"
-
-base {
-    archivesName.set("ArrowEscape-v$appVersion")
-}
+// Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
+val appVersion = "1.1.0"
+val appVersionCode = 2
 
 android {
     namespace = "com.arrowescape.game"
@@ -17,7 +15,7 @@ android {
         applicationId = "com.arrowescape.game"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        versionCode = appVersionCode
         versionName = appVersion
     }
 
@@ -32,6 +30,14 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // APK file name: ArrowEscape.v<version>.apk
+    applicationVariants.all {
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
+                "ArrowEscape.v$appVersion.apk"
+        }
+    }
+
     kotlinOptions {
         jvmTarget = "17"
     }

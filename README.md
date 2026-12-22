@@ -1,12 +1,16 @@
+<img src="docs/icon-512.png" width="96" align="left" alt="Arrow Escape icon">
+
 # Arrow Escape
 
-![Version](https://img.shields.io/badge/version-1.0.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-1.1.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
 A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off the board, but only if its path is clear. The levels are generated and can always be solved. The game has hearts, hints, star ratings and synthesized sound effects. It's written in pure Kotlin and uses no third-party libraries.
 
-**Current version: 1.0.0** · [Download the APK](releases/ArrowEscape-v1.0.0.apk)
+<br clear="left">
+
+**Current version: 1.1.0** · [Download the APK](releases/ArrowEscape.v1.1.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -15,7 +19,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | Main menu | Gameplay | Blocked move |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/01-menu.png" width="240"> | <img src="docs/screenshots/02-gameplay.png" width="240"> | <img src="docs/screenshots/03-blocked.png" width="240"> |
-| Pick any unlocked level | Each arrow flies the way it points | The blocker flashes red and you lose a heart |
+| Pick a level · developer credits at the bottom | Each arrow flies the way it points | The blocker flashes red and you lose a heart |
 
 | Arrow escapes | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
@@ -63,6 +67,8 @@ Columns are numbered 1–4 from the left and rows 1–4 from the top:
 - **Auto-pause** when the app goes into the background.
 - **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow escapes (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
 - **Polish:** tiles pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and haptic feedback.
+- **Developer credits** at the bottom of the home screen. Tapping the email opens your mail app with a feedback subject filled in.
+- **Custom app icon:** a coral arrow tile on navy. It's an adaptive icon on Android 8+, with PNG copies for every screen density.
 - **Full-screen and notch-aware,** portrait layout.
 
 ---
@@ -92,7 +98,7 @@ Difficulty comes from:
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 34 (Android 14) |
 | Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
-| APK size | ~830 KB |
+| APK size | ~850 KB |
 
 ## Project structure
 
@@ -104,22 +110,23 @@ app/src/main/
 │   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
 │   ├── Board.kt          # Grid model, blocker check, level generator
 │   └── Sfx.kt            # Synthesized sound effects + mute state
-└── res/                  # Theme, colors, adaptive launcher icon (vector)
+└── res/                  # Theme, colors, launcher icon (adaptive vector + PNG per density)
+docs/icon-512.png         # 512×512 icon (store listing / README)
 docs/screenshots/         # README images
-releases/                 # Prebuilt APKs
+releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<version>.apk
 ```
 
 ---
 
 ## Install the APK
 
-1. Download [`releases/ArrowEscape-v1.0.0.apk`](releases/ArrowEscape-v1.0.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/ArrowEscape.v1.1.0.apk`](releases/ArrowEscape.v1.1.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/ArrowEscape-v1.0.0.apk
+adb install releases/ArrowEscape.v1.1.0.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -140,7 +147,7 @@ adb install releases/ArrowEscape-v1.0.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\ArrowEscape-v1.0.0-debug.apk
+# Output: app\build\outputs\apk\debug\ArrowEscape.v1.1.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -158,7 +165,9 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `1.0.0` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `1.1.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `2` |
+| Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Hearts per level | `MAX_HEARTS` in `GameView.kt` | 3 |
 | Hints per level | `HINTS_PER_LEVEL` in `GameView.kt` | 3 |
 | Board size / fill / difficulty curve | `LevelGenerator.generate()` in `Board.kt` | see above |
@@ -169,7 +178,36 @@ Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars
 
 ---
 
+## Versioning & commits
+
+The project uses [Semantic Versioning](https://semver.org). **Every commit bumps the version:**
+
+| Bump | When | Example |
+|---|---|---|
+| **MAJOR** | Breaking changes, such as a reworked game rule or a save-data reset | 1.4.2 → 2.0.0 |
+| **MINOR** | New features or screens | 1.0.0 → 1.1.0 |
+| **PATCH** | Bug fixes, tweaks, docs | 1.1.0 → 1.1.1 |
+
+For each version:
+1. Update `appVersion` and `appVersionCode` (+1) in `app/build.gradle.kts`.
+2. Build it. The APK is named `ArrowEscape.v<version>.apk`. Copy it into `releases/`.
+3. Add an entry to the changelog below and update the version badge and download links.
+4. Commit with a message in this format, then tag `v<version>`:
+
+```
+YYYY-MM-DD: Commit Details: v<version> - <summary>
+```
+
+For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
+
 ## Changelog
+
+### 1.1.0 (2026-12-22)
+- Developer credits (name and a tappable email) at the bottom of the home screen.
+- Launcher icon now also ships as PNGs for every density (mdpi–xxxhdpi) plus a round variant, so a custom icon shows in launchers, installers and file managers instead of the default one.
+- 512×512 icon added in `docs/`.
+- APKs are now named `ArrowEscape.v<version>.apk`. The 1.0.0 APK was renamed to match.
+- Every commit now bumps the version, and commit messages follow a set format.
 
 ### 1.0.0 (2026-12-22)
 - First release.
