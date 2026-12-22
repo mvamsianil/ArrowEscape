@@ -48,6 +48,8 @@ class Board(val cols: Int, val rows: Int) {
 
     fun arrows(): List<Arrow> = cells.filterNotNull()
 
+    fun copy(): Board = Board(cols, rows).also { c -> arrows().forEach { c.place(it) } }
+
     fun freeArrows(): List<Arrow> = arrows().filter { blocker(it) == null }
 }
 
@@ -70,8 +72,7 @@ data class Difficulty(
 
 /** Solves a copy of [this] by removing all free arrows each round. Returns null if it gets stuck. */
 fun Board.analyze(): Difficulty? {
-    val copy = Board(cols, rows)
-    arrows().forEach { copy.place(it) }
+    val copy = copy()
     val total = copy.count
     val firstFree = copy.freeArrows().size
     var rounds = 0

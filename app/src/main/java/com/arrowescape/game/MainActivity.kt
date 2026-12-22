@@ -16,6 +16,10 @@ class MainActivity : Activity() {
         game = GameView(this)
         setContentView(game)
         hideSystemBars()
+        if (Build.VERSION.SDK_INT >= 33) {
+            val back = BackHandler(this) { game.onBack() }
+            game.onBackNeededChanged = back::setEnabled
+        }
     }
 
     override fun onPause() {
@@ -51,6 +55,7 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Only called before Android 13. Later versions use [BackHandler]. */
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (!game.onBack()) {

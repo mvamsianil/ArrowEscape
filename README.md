@@ -3,7 +3,7 @@ docs/icon-512.png" width="96" align="left" alt="Arrow Escape icon">
 
 # Arrow Escape
 
-![Version](https://img.shields.io/badge/version-1.2.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-2.0.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -11,7 +11,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 1.2.0** · [Download the APK](releases/ArrowEscape.v1.2.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 2.0.0** · [Download the APK](releases/ArrowEscape.v2.0.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -66,7 +66,7 @@ Columns are numbered 1–4 from the left and rows 1–4 from the top:
 - **Generated levels that can always be solved.** Each level comes from a fixed seed, so level *N* is always the same board. Boards grow from 4×4 up to 9×12 and get fuller and harder as you go.
 - **A rising difficulty curve.** Each level is built to need a target number of solving rounds, and is labelled **Easy**, **Medium**, **Hard** or **Expert** on the menu and in the game.
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
-- **Progress is saved.** Unlocked levels and your best stars per level are stored on the device.
+- **Progress is saved.** Unlocked levels, your best stars per level and the level you're in the middle of are stored on the device.
 - **In-game menu (☰):**
   - **Mute / Unmute** turns all sound effects off or on. The label shows the action you can take. The setting is saved.
   - **Pause** shows a pause screen with Resume and Exit.
@@ -76,7 +76,8 @@ Columns are numbered 1–4 from the left and rows 1–4 from the top:
 - **Polish:** tiles pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and haptic feedback.
 - **Developer credits** at the bottom of the home screen. Tapping the email opens your mail app with a feedback subject filled in.
 - **Custom app icon:** a coral arrow tile on navy. It's an adaptive icon on Android 8+, with PNG copies for every screen density.
-- **Full-screen and notch-aware,** portrait layout.
+- **Full-screen and notch-aware,** portrait layout that scales to tablets, foldables and split screen.
+- **Screen reader support.** TalkBack can read and activate every arrow and button, and announces the result of each move.
 
 ---
 
@@ -150,6 +151,9 @@ app/src/main/
 │   ├── MainActivity.kt   # Full-screen activity; forwards back, pause and destroy events
 │   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
+│   ├── SavedGame.kt      # Stores and restores a level in progress
+│   ├── GameAccessibility.kt  # Describes the canvas to TalkBack
+│   ├── BackHandler.kt    # Back button on Android 13+
 │   └── Sfx.kt            # Synthesized sound effects + mute state
 └── res/                  # Theme, colors, launcher icon (adaptive vector + PNG per density)
 app/src/test/.../LevelGeneratorTest.kt  # Solvability, determinism, difficulty-curve tests
@@ -162,13 +166,13 @@ releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<versio
 
 ## Install the APK
 
-1. Download [`releases/ArrowEscape.v1.2.0.apk`](releases/ArrowEscape.v1.2.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/ArrowEscape.v2.0.0.apk`](releases/ArrowEscape.v2.0.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/ArrowEscape.v1.2.0.apk
+adb install releases/ArrowEscape.v2.0.0.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -189,7 +193,7 @@ adb install releases/ArrowEscape.v1.2.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\ArrowEscape.v1.2.0.apk
+# Output: app\build\outputs\apk\debug\ArrowEscape.v2.0.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -213,8 +217,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `1.2.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `3` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.0.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `4` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Hearts per level | `MAX_HEARTS` in `GameView.kt` | 3 |
 | Hints per level | `HINTS_PER_LEVEL` in `GameView.kt` | 3 |
@@ -225,7 +229,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Colors | `companion object` and `tileColor()` in `GameView.kt` | dark navy theme |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`.
+Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `game` (level in progress).
 
 ---
 
@@ -252,6 +256,13 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 2.0.0 (2026-12-22)
+- **Back button** uses the current Android back system on Android 13+, so it keeps working when the app targets Android 16.
+- **A level in progress is saved** when you leave the app, and comes back paused if Android closed it.
+- **Smoother:** levels and sound effects are generated in the background instead of on the main thread.
+- **Tablets, foldables and split screen:** the app is marked as a game, the layout scales with the window, and resizing no longer restarts the screen.
+- **TalkBack support** for every arrow, button and menu, with spoken results for each move.
 
 ### 1.2.0 (2026-12-22)
 - **Harder puzzles.** The generator now builds long chains of dependencies on purpose, and picks the best of 16 candidate boards to match a difficulty target that rises with the level. Late levels need up to 4× more solving rounds than before.

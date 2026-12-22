@@ -4,8 +4,10 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
 import java.io.File
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.pow
@@ -15,7 +17,8 @@ import kotlin.random.Random
 
 /**
  * Small sound-effect player. The effects are synthesised at startup and written to the
- * cache as WAV files, so the app ships no audio assets.
+ * cache as WAV files, so the app ships no audio assets. This happens on a background thread;
+ * a sound that isn't ready yet is skipped.
  */
 class Sfx(context: Context) {
 
@@ -32,17 +35,29 @@ class Sfx(context: Context) {
         .build()
 
     private val rnd = Random(System.nanoTime())
-    private val popId: Int
-    private val blockId: Int
-    private val clickId: Int
-    private val winId: Int
-    private val loseId: Int
+    @Volatile private var popId = 0
+    @Volatile private var blockId = 0
+    @Volatile private var clickId = 0
+    @Volatile private var winId = 0
+    @Volatile private var loseId = 0
+    private val lock = Any()
+    private var released = false
 
     init {
-        val dir = context.cacheDir
+        val app = context.applicationContext
+        thread(name = "sfx") {
+            try {
+                loadAll(app.cacheDir)
+            } catch (_: IOException) {
+                // No room in the cache: play without sound.
+            }
+        }
+    }
+
+    private fun loadAll(dir: File) {
+        clickId = load(dir, "click", tone(40, 900.0, 700.0, ::sine, vol = 0.35))
         popId = load(dir, "pop", tone(110, 520.0, 1250.0, ::sine, vol = 0.55))
         blockId = load(dir, "block", tone(190, 170.0, 120.0, ::buzz, vol = 0.45))
-        clickId = load(dir, "click", tone(40, 900.0, 700.0, ::sine, vol = 0.35))
         winId = load(
             dir, "win",
             concat(
@@ -69,16 +84,25 @@ class Sfx(context: Context) {
     fun win() = play(winId, 0.9f, 1f)
     fun lose() = play(loseId, 0.9f, 1f)
 
-    fun release() = pool.release()
+    fun release() = synchronized(lock) {
+        released = true
+        pool.release()
+    }
 
     private fun play(id: Int, vol: Float, rate: Float) {
-        if (!muted) pool.play(id, vol, vol, 1, 0, rate)
+        if (!muted && id != 0) pool.play(id, vol, vol, 1, 0, rate)
     }
 
     private fun load(dir: File, name: String, pcm: ShortArray): Int {
+        // Write to a temp file first, so a file another instance is still reading is never truncated.
         val f = File(dir, "sfx_$name.wav")
-        f.writeBytes(wav(pcm))
-        return pool.load(f.path, 1)
+        val tmp = File.createTempFile("sfx_$name", ".tmp", dir)
+        tmp.writeBytes(wav(pcm))
+        if (!tmp.renameTo(f)) {
+            tmp.delete()
+            throw IOException("Could not write $f")
+        }
+        return synchronized(lock) { if (released) 0 else pool.load(f.path, 1) }
     }
 
     private companion object {
