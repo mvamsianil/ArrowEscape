@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Build
@@ -15,6 +16,7 @@ import android.util.LruCache
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityNodeProvider
 import java.util.concurrent.Executors
@@ -22,18 +24,21 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
 class GameView(context: Context) : View(context) {
 
-    private enum class State { MENU, PLAYING, WON, LOST }
+    private enum class State { MENU, LEVELS, PLAYING, WON, LOST }
 
     /** Actions that interrupt the current attempt, so they ask first. */
     private enum class Confirm(val title: String, val line1: String, val line2: String, val action: String) {
         RESTART("RESTART LEVEL?", "Your progress on this level", "will be lost.", "Restart"),
         MAIN_MENU("LEAVE LEVEL?", "Your progress on this level", "will be lost.", "Main menu"),
+        SKIP("SKIP LEVEL?", "You can come back to it", "from the level list.", "Skip level"),
         EXIT("EXIT GAME?", "Your level will be saved", "for next time.", "Exit")
     }
 
@@ -50,6 +55,13 @@ class GameView(context: Context) : View(context) {
         val GOLD = Color.parseColor("#FFD166")
         val ACCENT = Color.parseColor("#4ECDC4")
         const val SAVED_GAME = "game"
+        /** Levels that can be skipped at a time. Clearing a skipped one gives the skip back. */
+        const val MAX_SKIPS = 3
+        // The level list shows one page of PAGE_COLS x PAGE_ROWS levels at a time.
+        const val PAGE_COLS = 5
+        const val PAGE_ROWS = 10
+        const val PAGE = PAGE_COLS * PAGE_ROWS
+        const val PAGES = (TOTAL + PAGE - 1) / PAGE
 
         // Screen-reader ids. Arrows use ARROW_ID + arrow.id.
         const val STATUS_ID = 1
@@ -68,7 +80,13 @@ class GameView(context: Context) : View(context) {
         const val OVERLAY_MENU_ID = 14
         const val VIBRATION_ID = 15
         const val MAIN_MENU_ID = 16
+        const val ZOOM_ID = 17
+        const val SKIP_ID = 18
+        const val LEVELS_ID = 19
+        const val PREV_PAGE_ID = 20
+        const val NEXT_PAGE_ID = 21
         const val ARROW_ID = 1000
+        const val LEVEL_ID = 2000 // + level number
 
         const val DEVELOPER = "Vamsi"
         const val DEVELOPER_EMAIL = "mvamsianil@gmail.com"
@@ -87,6 +105,8 @@ class GameView(context: Context) : View(context) {
     // ---- persistent progress ----
     private val prefs = context.getSharedPreferences("arrow_escape", Context.MODE_PRIVATE)
     private var unlocked = prefs.getInt("unlocked", 1).coerceIn(1, TOTAL)
+    /** Best stars per level, 0 if it hasn't been cleared. Index 0 is unused. */
+    private val stars = IntArray(TOTAL + 1) { prefs.getInt("stars_$it", 0) }
     private var selectedLevel = unlocked
         set(value) {
             field = value
@@ -171,7 +191,7 @@ class GameView(context: Context) : View(context) {
     private val haptics = Haptics(context).also { it.enabled = prefs.getBoolean("vibration", true) }
 
     // ---- animation state ----
-    private class Flyer(val arrow: Arrow, val start: Long, val cx: Float, val cy: Float)
+    private class Flyer(val arrow: Arrow, val start: Long)
     private class Particle(
         var x: Float, var y: Float, var vx: Float, var vy: Float,
         val color: Int, val born: Long, val life: Long, val size: Float
@@ -196,9 +216,12 @@ class GameView(context: Context) : View(context) {
     private fun dp(v: Float) = v * dpScale
     private var safeTop = 0f
     private var safeBottom = 0f
-    private var cell = 0f
-    private var boardLeft = 0f
-    private var boardTop = 0f
+    private val camera = BoardCamera()
+    private val cell get() = camera.cell
+    private val boardLeft get() = camera.left
+    private val boardTop get() = camera.top
+    /** The part of the screen the board can use. */
+    private val playArea = RectF()
     private val boardRect = RectF()
     private val menuBtn = RectF()
     private val hintBtn = RectF()
@@ -215,6 +238,18 @@ class GameView(context: Context) : View(context) {
     private val pauseItem = RectF()
     private val mainMenuItem = RectF()
     private val exitItem = RectF()
+    private val skipItem = RectF()
+    private val zoomBtn = RectF()
+    private val levelsBtn = RectF()
+    private val prevPageBtn = RectF()
+    private val nextPageBtn = RectF()
+    private val pageArea = RectF()
+    /** Popup with three choices: these two replace [overlayMenuBtn]. */
+    private val overlaySkipBtn = RectF()
+    private val overlayMenuHalf = RectF()
+
+    // ---- level list ----
+    private var page = 0
 
     // ---- paints & paths ----
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -282,7 +317,7 @@ class GameView(context: Context) : View(context) {
         val density = resources.displayMetrics.density
         val wDp = w / density
         val hDp = h / density
-        val fit = min(wDp / 320f, hDp / 560f)
+        val fit = min(wDp / 320f, hDp / 640f)
         return if (fit < 1f) fit.coerceAtLeast(0.3f) else min(wDp / 480f, hDp / 900f).coerceIn(1f, 2f)
     }
 
@@ -300,39 +335,46 @@ class GameView(context: Context) : View(context) {
         val pad = if ((board?.cols ?: 0) >= 12) dp(4f) else dp(14f)
 
         board?.let { b ->
-            cell = min((w - 2 * pad - dp(16f)) / b.cols, (areaBottom - areaTop - 2 * pad - dp(16f)) / b.rows)
-            boardLeft = (w - cell * b.cols) / 2f
-            boardTop = areaTop + (areaBottom - areaTop - cell * b.rows) / 2f
-            boardRect.set(
-                boardLeft - dp(10f), boardTop - dp(10f),
-                boardLeft + cell * b.cols + dp(10f), boardTop + cell * b.rows + dp(10f)
-            )
+            camera.layout(0f, areaTop, w, areaBottom, pad + dp(8f), b.cols, b.rows)
         }
+        playArea.set(0f, areaTop, w, areaBottom)
 
         menuBtn.set(dp(16f), safeTop + dp(20f), dp(16f) + dp(48f), safeTop + dp(68f))
         val rowH = dp(54f)
         val ddTop = menuBtn.bottom + dp(10f)
-        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(210f), ddTop + rowH * 5 + dp(12f))
+        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(230f), ddTop + rowH * 6 + dp(12f))
         muteItem.set(dropdown.left, ddTop + dp(6f), dropdown.right, ddTop + dp(6f) + rowH)
         vibrationItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
         pauseItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
-        mainMenuItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
+        skipItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
+        mainMenuItem.set(dropdown.left, skipItem.bottom, dropdown.right, skipItem.bottom + rowH)
         exitItem.set(dropdown.left, mainMenuItem.bottom, dropdown.right, mainMenuItem.bottom + rowH)
 
         val bw = min(dp(160f), (w - dp(56f)) / 2f)
         hintBtn.set(w / 2f - dp(8f) - bw, btnY, w / 2f - dp(8f), btnY + btnH)
         restartBtn.set(w / 2f + dp(8f), btnY, w / 2f + dp(8f) + bw, btnY + btnH)
 
-        playBtn.set(w / 2f - dp(120f), h * 0.66f, w / 2f + dp(120f), h * 0.66f + dp(68f))
-        val selY = h * 0.54f
-        prevBtn.set(w / 2f - dp(140f), selY - dp(30f), w / 2f - dp(80f), selY + dp(30f))
-        nextBtn.set(w / 2f + dp(80f), selY - dp(30f), w / 2f + dp(140f), selY + dp(30f))
+        zoomBtn.set(menuBtn.left, menuBtn.bottom + dp(5f), menuBtn.right, menuBtn.bottom + dp(43f))
 
         val creditsY = h - safeBottom - dp(50f)
         creditsRect.set(w / 2f - dp(150f), creditsY - dp(20f), w / 2f + dp(150f), creditsY + dp(20f))
+        // On short screens the menu moves up to make room for the credits.
+        val playY = min(h * 0.66f, creditsY - dp(52f + 12f + 52f + 14f + 68f))
+        playBtn.set(w / 2f - dp(120f), playY, w / 2f + dp(120f), playY + dp(68f))
+        levelsBtn.set(playBtn.left, playBtn.bottom + dp(14f), playBtn.right, playBtn.bottom + dp(66f))
+        val selY = min(h * 0.54f, playY - dp(84f))
+        prevBtn.set(w / 2f - dp(140f), selY - dp(30f), w / 2f - dp(80f), selY + dp(30f))
+        nextBtn.set(w / 2f + dp(80f), selY - dp(30f), w / 2f + dp(140f), selY + dp(30f))
+
+        prevPageBtn.set(w / 2f - dp(140f), btnY, w / 2f - dp(80f), btnY + btnH)
+        nextPageBtn.set(w / 2f + dp(80f), btnY, w / 2f + dp(140f), btnY + btnH)
+        val pageWidth = min(w - dp(24f), dp(440f))
+        pageArea.set((w - pageWidth) / 2f, hudBottom, (w + pageWidth) / 2f, btnY - dp(12f))
 
         overlayBtn.set(w / 2f - dp(110f), h / 2f + dp(70f), w / 2f + dp(110f), h / 2f + dp(128f))
         overlayMenuBtn.set(w / 2f - dp(110f), h / 2f + dp(140f), w / 2f + dp(110f), h / 2f + dp(184f))
+        overlaySkipBtn.set(w / 2f - dp(134f), overlayMenuBtn.top, w / 2f - dp(4f), overlayMenuBtn.bottom)
+        overlayMenuHalf.set(w / 2f + dp(4f), overlayMenuBtn.top, w / 2f + dp(134f), overlayMenuBtn.bottom)
     }
 
     private fun seedDecos() {
@@ -403,6 +445,7 @@ class GameView(context: Context) : View(context) {
         newBest = false
         levelStart = SystemClock.uptimeMillis()
         doLayout()
+        camera.reset()
         invalidate()
         announce(statusLabel())
     }
@@ -447,7 +490,10 @@ class GameView(context: Context) : View(context) {
             unlocked = level + 1
             e.putInt("unlocked", unlocked)
         }
-        if (earnedStars > prefs.getInt("stars_$level", 0)) e.putInt("stars_$level", earnedStars)
+        if (earnedStars > stars[level]) {
+            stars[level] = earnedStars
+            e.putInt("stars_$level", earnedStars)
+        }
         val tier = Tier.of(level)
         val time = clock.elapsed
         newBest = timed && time > 0 && time < (best(tier) ?: Long.MAX_VALUE)
@@ -475,6 +521,52 @@ class GameView(context: Context) : View(context) {
         post { a11y.contentChanged() }
     }
 
+    private fun skipsLeft() = (MAX_SKIPS - (1 until unlocked).count { stars[it] == 0 }).coerceAtLeast(0)
+
+    /** Only the newest level can be skipped. The others don't block anything. */
+    private fun canSkip() = level == unlocked && level < TOTAL && skipsLeft() > 0
+
+    private fun skipLevel() {
+        if (!canSkip()) return
+        unlocked = level + 1
+        prefs.edit().putInt("unlocked", unlocked).apply()
+        selectedLevel = unlocked
+        startLevel(unlocked)
+    }
+
+    private fun openLevels() {
+        page = (selectedLevel - 1) / PAGE
+        state = State.LEVELS
+    }
+
+    private fun turnPage(by: Int) {
+        val to = (page + by).coerceIn(0, PAGES - 1)
+        if (to == page) return
+        page = to
+        sfx.click()
+        announce("Levels ${pageLevels().first} to ${pageLevels().last}")
+    }
+
+    private fun pageLevels() = page * PAGE + 1..min(TOTAL, (page + 1) * PAGE)
+
+    /** Where [n] is in the level list. */
+    private fun levelRect(n: Int): RectF {
+        val i = (n - 1) % PAGE
+        val w = pageArea.width() / PAGE_COLS
+        val h = pageArea.height() / PAGE_ROWS
+        val x = pageArea.left + w * (i % PAGE_COLS)
+        val y = pageArea.top + h * (i / PAGE_COLS)
+        return RectF(x + dp(3f), y + dp(3f), x + w - dp(3f), y + h - dp(3f))
+    }
+
+    private fun toggleZoom() {
+        if (camera.zoom > 1f) camera.reset() else camera.zoomBy(2f, playArea.centerX(), playArea.centerY())
+        announce(if (camera.zoom > 1f) "Zoomed in" else "Whole board")
+    }
+
+    /** Boards with small tiles always show the zoom button. */
+    private fun showZoom() = camera.zoom > 1f || (board?.cols ?: 0) >= 10
+
     private fun tapBoard(x: Float, y: Float, now: Long) {
         val b = board ?: return
         val col = floor((x - boardLeft) / cell).toInt()
@@ -486,10 +578,8 @@ class GameView(context: Context) : View(context) {
         if (blocker == null) {
             b.remove(a)
             syncClock()
-            val cx = boardLeft + cell * (col + 0.5f)
-            val cy = boardTop + cell * (row + 0.5f)
-            flyers += Flyer(a, now, cx, cy)
-            burst(cx, cy, tileColor(a.dir), now, 10)
+            flyers += Flyer(a, now)
+            burst(boardLeft + cell * (col + 0.5f), boardTop + cell * (row + 0.5f), tileColor(a.dir), now, 10)
             if (hintId == a.id) hintId = -1
             if (shakeId == a.id) shakeId = -1
             if (haptics.enabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -523,6 +613,7 @@ class GameView(context: Context) : View(context) {
         hintId = hint.id
         hintStart = now
         hintsLeft--
+        if (camera.zoom > 1f) camera.centerOn(hint.x, hint.y)
         announce("Hint: ${arrowLabel(hint)}")
     }
 
@@ -538,6 +629,7 @@ class GameView(context: Context) : View(context) {
     fun onBack(): Boolean {
         pendingLevel = 0
         if (state == State.MENU) return false
+        if (state == State.LEVELS) { state = State.MENU; invalidate(); a11y.contentChanged(); return true }
         if (menuOpen) { menuOpen = false; invalidate(); a11y.contentChanged(); return true }
         if (confirm != null) { confirm = null; invalidate(); a11y.contentChanged(); return true }
         if (paused) { paused = false; invalidate(); a11y.contentChanged(); return true }
@@ -600,10 +692,103 @@ class GameView(context: Context) : View(context) {
     // Input
     // =====================================================================
 
+    private enum class Gesture { NONE, BOARD, PAGES }
+
+    private var gesture = Gesture.NONE
+    /** Where each finger went down, by pointer id. */
+    private val downs = HashMap<Int, PointF>()
+    /** True once this touch is a drag or a pinch, so lifting a finger no longer taps. */
+    private var dragging = false
+    private var focusX = 0f
+    private var focusY = 0f
+    /** Average distance of the fingers from their middle, 0 for a single finger. */
+    private var span = 0f
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+
+    private fun boardActive() =
+        pendingLevel == 0 && state == State.PLAYING && !paused && confirm == null && !menuOpen
+
+    /**
+     * Buttons react as soon as they're touched. On the board and the level list a tap counts when the
+     * finger is lifted, because it could also be the start of a drag or a pinch.
+     */
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (e.actionMasked == MotionEvent.ACTION_UP) performClick()
-        if (e.actionMasked == MotionEvent.ACTION_DOWN) handleTap(e.x, e.y)
+        val i = e.actionIndex
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                gesture = when {
+                    boardActive() && playArea.contains(e.x, e.y) -> Gesture.BOARD
+                    pendingLevel == 0 && state == State.LEVELS -> Gesture.PAGES
+                    else -> Gesture.NONE
+                }
+                dragging = false
+                downs.clear()
+                downs[e.getPointerId(i)] = PointF(e.x, e.y)
+                if (gesture == Gesture.NONE) handleTap(e.x, e.y)
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                downs[e.getPointerId(i)] = PointF(e.getX(i), e.getY(i))
+                trackFingers(e)
+            }
+            MotionEvent.ACTION_MOVE -> if (gesture == Gesture.BOARD) dragBoard(e)
+            MotionEvent.ACTION_POINTER_UP -> {
+                liftFinger(e.getPointerId(i))
+                trackFingers(e, lifted = i)
+            }
+            MotionEvent.ACTION_UP -> {
+                performClick()
+                if (gesture == Gesture.PAGES && abs(e.x - downX(e)) > dp(48f)) {
+                    turnPage(if (e.x < downX(e)) 1 else -1)
+                    invalidate()
+                    a11y.contentChanged()
+                } else {
+                    liftFinger(e.getPointerId(i))
+                }
+                if (dragging) a11y.contentChanged()
+                gesture = Gesture.NONE
+            }
+            MotionEvent.ACTION_CANCEL -> gesture = Gesture.NONE
+        }
         return true
+    }
+
+    private fun downX(e: MotionEvent) = downs[e.getPointerId(0)]?.x ?: e.x
+
+    private fun liftFinger(id: Int) {
+        val at = downs.remove(id) ?: return
+        val active = if (gesture == Gesture.BOARD) boardActive() && playArea.contains(at.x, at.y) else gesture == Gesture.PAGES
+        if (active && !dragging) handleTap(at.x, at.y)
+    }
+
+    private fun trackFingers(e: MotionEvent, lifted: Int = -1) {
+        val fingers = (0 until e.pointerCount).filter { it != lifted }
+        focusX = fingers.map { e.getX(it) }.average().toFloat()
+        focusY = fingers.map { e.getY(it) }.average().toFloat()
+        span = if (fingers.size < 2) 0f
+        else fingers.map { hypot(e.getX(it) - focusX, e.getY(it) - focusY) }.average().toFloat()
+    }
+
+    private fun dragBoard(e: MotionEvent) {
+        if (!boardActive()) return
+        if (!dragging) {
+            dragging = (0 until e.pointerCount).any {
+                val from = downs[e.getPointerId(it)] ?: return@any false
+                val dx = e.getX(it) - from.x
+                val dy = e.getY(it) - from.y
+                // With the whole board in view there's nothing to drag, so a tap may slide within its tile.
+                val limit = if (e.pointerCount == 1 && camera.zoom == 1f) max(touchSlop.toFloat(), cell * 0.6f) else touchSlop.toFloat()
+                hypot(dx, dy) > limit
+            }
+            trackFingers(e)
+            return
+        }
+        val oldX = focusX
+        val oldY = focusY
+        val oldSpan = span
+        trackFingers(e)
+        camera.pan(focusX - oldX, focusY - oldY)
+        if (oldSpan > 0f && span > 0f) camera.zoomBy(span / oldSpan, focusX, focusY)
+        invalidate()
     }
 
     private fun handleTap(x: Float, y: Float) {
@@ -615,6 +800,17 @@ class GameView(context: Context) : View(context) {
                 playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
+                levelsBtn.contains(x, y) -> { sfx.click(); openLevels() }
+            }
+            State.LEVELS -> when {
+                menuBtn.contains(x, y) -> { sfx.click(); state = State.MENU }
+                prevPageBtn.contains(x, y) -> turnPage(-1)
+                nextPageBtn.contains(x, y) -> turnPage(1)
+                else -> pageLevels().firstOrNull { it <= unlocked && levelRect(it).contains(x, y) }?.let {
+                    sfx.click()
+                    selectedLevel = it
+                    startLevel(it)
+                }
             }
             State.PLAYING -> when {
                 confirm != null -> when {
@@ -624,6 +820,7 @@ class GameView(context: Context) : View(context) {
                         when (confirm) {
                             Confirm.RESTART -> startLevel(level)
                             Confirm.MAIN_MENU -> exitToMenu()
+                            Confirm.SKIP -> skipLevel()
                             else -> { confirm = null; onExit?.invoke() }
                         }
                     }
@@ -638,18 +835,24 @@ class GameView(context: Context) : View(context) {
                         muteItem.contains(x, y) -> toggleMute()
                         vibrationItem.contains(x, y) -> toggleVibration()
                         pauseItem.contains(x, y) -> { sfx.click(); paused = true }
+                        skipItem.contains(x, y) && canSkip() -> { sfx.click(); ask(Confirm.SKIP) }
                         mainMenuItem.contains(x, y) -> { sfx.click(); ask(Confirm.MAIN_MENU) }
                         exitItem.contains(x, y) -> { sfx.click(); ask(Confirm.EXIT) }
                     }
                 }
                 menuBtn.contains(x, y) -> { sfx.click(); menuOpen = true }
+                showZoom() && zoomBtn.contains(x, y) -> { sfx.click(); toggleZoom() }
                 hintBtn.contains(x, y) -> { sfx.click(); useHint(now) }
                 restartBtn.contains(x, y) -> { sfx.click(); ask(Confirm.RESTART) }
-                else -> tapBoard(x, y, now)
+                playArea.contains(x, y) -> tapBoard(x, y, now)
             }
             State.WON, State.LOST -> if (now - stateChangedAt > 450) {
                 when {
                     overlayBtn.contains(x, y) -> { sfx.click(); startLevel(if (state == State.WON && level < TOTAL) level + 1 else level) }
+                    state == State.LOST && canSkip() -> when {
+                        overlaySkipBtn.contains(x, y) -> { sfx.click(); skipLevel() }
+                        overlayMenuHalf.contains(x, y) -> { sfx.click(); onBack() }
+                    }
                     overlayMenuBtn.contains(x, y) -> { sfx.click(); onBack() }
                 }
             }
@@ -676,6 +879,8 @@ class GameView(context: Context) : View(context) {
     private fun announce(message: String) = announceForAccessibility(message)
 
     private fun arrowsLeft(b: Board) = if (b.count == 1) "1 arrow left" else "${b.count} arrows left"
+
+    private fun clearedLabel() = "${stars.count { it > 0 }} of $TOTAL cleared"
 
     private fun heartsLabel() = if (hearts == 1) "1 heart left" else "$hearts hearts left"
 
@@ -713,22 +918,42 @@ class GameView(context: Context) : View(context) {
         if (state == State.MENU) {
             val tier = Tier.of(selectedLevel)
             val lives = if (tier.hearts == 1) ", one life" else ""
-            val stars = prefs.getInt("stars_$selectedLevel", 0)
+            val stars = stars[selectedLevel]
             items += A11yItem(
                 STATUS_ID, "Arrow Escape. Tap an arrow to send it flying. Blocked arrows cost a heart.",
                 RectF(0f, height * 0.24f - dp(30f), w, height * 0.24f + dp(136f)), clickable = false
             )
             items += A11yItem(PREV_ID, "Previous level", prevBtn, enabled = selectedLevel > 1)
             items += A11yItem(NEXT_ID, "Next level", nextBtn, enabled = selectedLevel < unlocked)
-            val play = if (selectedLevel < unlocked || stars > 0) "Replay" else "Play"
+            val play = if (stars > 0) "Replay" else "Play"
             val best = best(tier)?.let { "${tier.label} personal best ${spokenTime(it)}." } ?: "No ${tier.label} personal best yet."
             items += A11yItem(
                 PLAY_ID, "$play level $selectedLevel of $TOTAL, ${tier.label}$lives. $stars of 3 stars. $best", playBtn
             )
+            items += A11yItem(LEVELS_ID, "All levels. ${clearedLabel()}", levelsBtn)
             items += A11yItem(
                 CREDITS_ID, "Developer: $DEVELOPER. Email: $DEVELOPER_EMAIL. Version $versionName",
                 RectF(creditsRect.left, creditsRect.top - dp(24f), creditsRect.right, creditsRect.bottom + dp(14f)), clickable = false
             )
+            return items
+        }
+
+        if (state == State.LEVELS) {
+            items += A11yItem(MENU_ID, "Back", menuBtn)
+            items += A11yItem(
+                STATUS_ID, "Levels ${pageLevels().first} to ${pageLevels().last}. ${clearedLabel()}",
+                RectF(menuBtn.right + dp(8f), menuBtn.top, w - dp(8f), menuBtn.bottom), clickable = false
+            )
+            for (n in pageLevels()) {
+                val result = when {
+                    n > unlocked -> "locked"
+                    stars[n] == 0 -> "not cleared"
+                    else -> "${stars[n]} of 3 stars"
+                }
+                items += A11yItem(LEVEL_ID + n, "Level $n, ${Tier.of(n).label}, $result", levelRect(n), enabled = n <= unlocked)
+            }
+            items += A11yItem(PREV_PAGE_ID, "Previous levels", prevPageBtn, enabled = page > 0)
+            items += A11yItem(NEXT_PAGE_ID, "Next levels", nextPageBtn, enabled = page < PAGES - 1)
             return items
         }
 
@@ -745,6 +970,11 @@ class GameView(context: Context) : View(context) {
                 else -> "Resume"
             }
             items += A11yItem(OVERLAY_ID, main, overlayBtn)
+            if (state == State.LOST && canSkip()) {
+                items += A11yItem(SKIP_ID, "Skip level, ${skipsLeft()} left", overlaySkipBtn)
+                items += A11yItem(OVERLAY_MENU_ID, "Main menu", overlayMenuHalf)
+                return items
+            }
             items += A11yItem(OVERLAY_MENU_ID, confirm?.action ?: if (state == State.PLAYING) "Exit game" else "Main menu", overlayMenuBtn)
             return items
         }
@@ -754,6 +984,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(MUTE_ID, if (sfx.muted) "Unmute" else "Mute", muteItem)
             items += A11yItem(VIBRATION_ID, if (haptics.enabled) "Turn vibration off" else "Turn vibration on", vibrationItem)
             items += A11yItem(PAUSE_ID, "Pause", pauseItem)
+            items += A11yItem(SKIP_ID, "Skip level, ${skipsLeft()} left", skipItem, enabled = canSkip())
             items += A11yItem(MAIN_MENU_ID, "Main menu", mainMenuItem)
             items += A11yItem(EXIT_ID, "Exit game", exitItem)
             return items
@@ -764,11 +995,16 @@ class GameView(context: Context) : View(context) {
             STATUS_ID, statusLabel(),
             RectF(menuBtn.right + dp(8f), menuBtn.top, w - dp(8f), menuBtn.bottom), clickable = false
         )
+        if (showZoom()) items += A11yItem(ZOOM_ID, if (camera.zoom > 1f) "Show whole board" else "Zoom in", zoomBtn)
         board?.arrows()?.forEach { a ->
             val left = boardLeft + cell * a.x
             val top = boardTop + cell * a.y
             val hint = if (a.id == hintId) ", hint, safe to tap" else ""
-            items += A11yItem(ARROW_ID + a.id, arrowLabel(a) + hint, RectF(left, top, left + cell, top + cell))
+            val bounds = RectF(left, top, left + cell, top + cell)
+            // When zoomed in, only offer the arrows that can be seen.
+            if (playArea.contains(bounds.centerX(), bounds.centerY()) && bounds.intersect(playArea)) {
+                items += A11yItem(ARROW_ID + a.id, arrowLabel(a) + hint, bounds)
+            }
         }
         items += A11yItem(HINT_ID, "Hint, $hintsLeft left", hintBtn, enabled = hintsLeft > 0)
         items += A11yItem(RESTART_ID, "Restart level", restartBtn)
@@ -785,7 +1021,11 @@ class GameView(context: Context) : View(context) {
         lastFrame = now
 
         canvas.drawColor(BG)
-        if (state == State.MENU) drawMenu(canvas, dt) else drawGame(canvas, now)
+        when (state) {
+            State.MENU -> drawMenu(canvas, dt)
+            State.LEVELS -> drawLevels(canvas)
+            else -> drawGame(canvas, now)
+        }
         updateAndDrawParticles(canvas, now, dt)
 
         removeCallbacks(tick)
@@ -837,7 +1077,7 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, title, w / 2f, selY)
         drawChevron(c, prevBtn.centerX(), selY, -1, selectedLevel > 1)
         drawChevron(c, nextBtn.centerX(), selY, 1, selectedLevel < unlocked)
-        val stars = prefs.getInt("stars_$selectedLevel", 0)
+        val stars = stars[selectedLevel]
         drawStars(c, w / 2f, selY + dp(36f), dp(9f), stars, 255)
         val tier = Tier.of(selectedLevel)
         val label = (if (tier.hearts == 1) "${tier.label}  ·  1 life" else tier.label) + "  ·  " + bestText(tier)
@@ -845,7 +1085,8 @@ class GameView(context: Context) : View(context) {
         text.color = tierColor(tier)
         drawCentered(c, label.uppercase(), w / 2f, selY + dp(64f))
 
-        drawButton(c, playBtn, if (selectedLevel < unlocked || stars > 0) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
+        drawButton(c, playBtn, if (stars > 0) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
+        drawSmallButton(c, levelsBtn, "ALL LEVELS", clearedLabel())
 
         // Developer credits
         val ey = creditsRect.centerY()
@@ -863,6 +1104,75 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, "Email: $DEVELOPER_EMAIL", w / 2f, ey)
         text.textSize = dp(12f)
         drawCentered(c, "Version $versionName", w / 2f, ey + dp(23f))
+    }
+
+    /** A quieter button with a second line below its label. */
+    private fun drawSmallButton(c: Canvas, r: RectF, label: String, detail: String) {
+        drawButton(c, r, "", PANEL, TEXT, dp(15f))
+        text.color = TEXT
+        text.textSize = dp(15f)
+        drawCentered(c, label, r.centerX(), r.centerY() - dp(9f))
+        text.color = MUTED
+        text.textSize = dp(12f)
+        fitText(detail, r.width() - dp(20f))
+        drawCentered(c, detail, r.centerX(), r.centerY() + dp(11f))
+    }
+
+    // ---------------- level list ----------------
+
+    private fun drawLevels(c: Canvas) {
+        val w = width.toFloat()
+        fill.color = PANEL
+        c.drawRoundRect(menuBtn, dp(14f), dp(14f), fill)
+        drawChevron(c, menuBtn.centerX(), menuBtn.centerY(), -1, true)
+        text.color = TEXT
+        text.textSize = dp(24f)
+        drawCentered(c, "ALL LEVELS", w / 2f, menuBtn.centerY() - dp(6f))
+        text.color = MUTED
+        text.textSize = dp(13f)
+        drawCentered(c, clearedLabel(), w / 2f, menuBtn.centerY() + dp(16f))
+
+        // Which colour is which difficulty
+        text.textSize = dp(12f)
+        val gap = dp(12f)
+        var x = w / 2f - (Tier.entries.sumOf { text.measureText(it.label).toDouble() }.toFloat() + gap * (Tier.entries.size - 1)) / 2f
+        text.textAlign = Paint.Align.LEFT
+        for (tier in Tier.entries) {
+            text.color = tierColor(tier)
+            c.drawText(tier.label, x, menuBtn.bottom + dp(28f), text)
+            x += text.measureText(tier.label) + gap
+        }
+        text.textAlign = Paint.Align.CENTER
+
+        for (n in pageLevels()) {
+            val r = levelRect(n)
+            val open = n <= unlocked
+            val alpha = if (open) 255 else 90
+            fill.color = PANEL
+            fill.alpha = alpha
+            c.drawRoundRect(r, dp(10f), dp(10f), fill)
+            fill.color = tierColor(Tier.of(n))
+            fill.alpha = alpha
+            c.drawRoundRect(r.left + dp(5f), r.top + dp(8f), r.left + dp(8f), r.bottom - dp(8f), dp(1.5f), dp(1.5f), fill)
+            fill.alpha = 255
+            text.color = if (open) TEXT else MUTED
+            text.alpha = if (open) 255 else 150
+            text.textSize = min(dp(17f), r.height() * 0.42f)
+            drawCentered(c, "$n", r.centerX(), r.centerY() - if (open) r.height() * 0.15f else 0f)
+            text.alpha = 255
+            if (open) drawStars(c, r.centerX(), r.centerY() + r.height() * 0.25f, min(dp(4.5f), r.height() * 0.1f), stars[n], 255)
+            if (n == unlocked) {
+                stroke.color = ACCENT
+                stroke.strokeWidth = dp(2f)
+                c.drawRoundRect(r, dp(10f), dp(10f), stroke)
+            }
+        }
+
+        drawChevron(c, prevPageBtn.centerX(), prevPageBtn.centerY(), -1, page > 0)
+        drawChevron(c, nextPageBtn.centerX(), nextPageBtn.centerY(), 1, page < PAGES - 1)
+        text.color = TEXT
+        text.textSize = dp(18f)
+        drawCentered(c, "${pageLevels().first} – ${pageLevels().last}", w / 2f, prevPageBtn.centerY())
     }
 
     private fun tierColor(tier: Tier) = when (tier) {
@@ -951,7 +1261,18 @@ class GameView(context: Context) : View(context) {
         fill.color = DOT
         c.drawCircle(w / 2f, timerY, dp(2.5f), fill)
 
-        // Board panel with a dot at each cell
+        if (showZoom()) drawZoomButton(c)
+
+        // Board panel with a dot at each cell. A zoomed board stays inside its area.
+        val zoomed = camera.zoom > 1f
+        if (zoomed) {
+            c.save()
+            c.clipRect(playArea)
+        }
+        boardRect.set(
+            boardLeft - dp(10f), boardTop - dp(10f),
+            boardLeft + cell * b.cols + dp(10f), boardTop + cell * b.rows + dp(10f)
+        )
         fill.color = PANEL
         c.drawRoundRect(boardRect, dp(18f), dp(18f), fill)
         fill.color = DOT
@@ -1014,8 +1335,10 @@ class GameView(context: Context) : View(context) {
             val v0 = cell * 7f
             val acc = cell * 70f
             val dist = v0 * t + 0.5f * acc * t * t
-            val fxp = f.cx + f.arrow.dir.dx * dist
-            val fyp = f.cy + f.arrow.dir.dy * dist
+            val cx = boardLeft + cell * (f.arrow.x + 0.5f)
+            val cy = boardTop + cell * (f.arrow.y + 0.5f)
+            val fxp = cx + f.arrow.dir.dx * dist
+            val fyp = cy + f.arrow.dir.dy * dist
             if (fxp < -cell || fxp > width + cell || fyp < -cell || fyp > height + cell) {
                 it.remove()
                 continue
@@ -1024,10 +1347,12 @@ class GameView(context: Context) : View(context) {
             for (k in 3 downTo 1) {
                 val tk = (t - k * 0.018f).coerceAtLeast(0f)
                 val dk = v0 * tk + 0.5f * acc * tk * tk
-                drawTile(c, f.arrow.dir, f.cx + f.arrow.dir.dx * dk, f.cy + f.arrow.dir.dy * dk, cell * (1f - k * 0.08f), 0f, 70 - k * 18)
+                drawTile(c, f.arrow.dir, cx + f.arrow.dir.dx * dk, cy + f.arrow.dir.dy * dk, cell * (1f - k * 0.08f), 0f, 70 - k * 18)
             }
             drawTile(c, f.arrow.dir, fxp, fyp, cell, 0f, 255)
         }
+
+        if (zoomed) c.restore()
 
         // Bottom buttons
         drawButton(c, hintBtn, "HINT  $hintsLeft", if (hintsLeft > 0) GOLD else DOT, GLYPH, dp(18f))
@@ -1040,6 +1365,21 @@ class GameView(context: Context) : View(context) {
         if (state == State.PLAYING && asking != null) drawConfirm(c, asking)
         else if (state == State.PLAYING && paused) drawPaused(c)
         if (state == State.PLAYING && menuOpen) drawDropdown(c)
+    }
+
+    /** A magnifier with a plus, or a minus when zoomed in. */
+    private fun drawZoomButton(c: Canvas) {
+        fill.color = PANEL
+        c.drawRoundRect(zoomBtn, dp(12f), dp(12f), fill)
+        stroke.color = TEXT
+        stroke.strokeWidth = dp(2.2f)
+        stroke.strokeCap = Paint.Cap.ROUND
+        val x = zoomBtn.centerX() - dp(2f)
+        val y = zoomBtn.centerY() - dp(2f)
+        c.drawCircle(x, y, dp(8f), stroke)
+        c.drawLine(x + dp(6f), y + dp(6f), x + dp(11f), y + dp(11f), stroke)
+        c.drawLine(x - dp(3.5f), y, x + dp(3.5f), y, stroke)
+        if (camera.zoom == 1f) c.drawLine(x, y - dp(3.5f), x, y + dp(3.5f), stroke)
     }
 
     private fun drawDropdown(c: Canvas) {
@@ -1065,6 +1405,17 @@ class GameView(context: Context) : View(context) {
             fill.color = TEXT
             c.drawRoundRect(cx - dp(7f), cy - dp(8f), cx - dp(2.5f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
             c.drawRoundRect(cx + dp(2.5f), cy - dp(8f), cx + dp(7f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
+        }
+        val skippable = canSkip()
+        drawMenuItem(c, skipItem, if (level == unlocked) "Skip (${skipsLeft()} left)" else "Skip", if (skippable) TEXT else MUTED) { cx, cy ->
+            fill.color = if (skippable) TEXT else MUTED
+            for (dx in floatArrayOf(-8f, 0f)) {
+                tmpPath.reset()
+                tmpPath.moveTo(cx + dp(dx), cy - dp(7f)); tmpPath.lineTo(cx + dp(dx + 8f), cy); tmpPath.lineTo(cx + dp(dx), cy + dp(7f))
+                tmpPath.close()
+                c.drawPath(tmpPath, fill)
+            }
+            c.drawRect(cx + dp(8f), cy - dp(7f), cx + dp(10.5f), cy + dp(7f), fill)
         }
         drawMenuItem(c, mainMenuItem, "Main menu") { cx, cy ->
             stroke.color = TEXT
@@ -1093,9 +1444,9 @@ class GameView(context: Context) : View(context) {
         }
     }
 
-    private inline fun drawMenuItem(c: Canvas, r: RectF, label: String, icon: (Float, Float) -> Unit) {
+    private inline fun drawMenuItem(c: Canvas, r: RectF, label: String, color: Int = TEXT, icon: (Float, Float) -> Unit) {
         icon(r.left + dp(34f), r.centerY())
-        text.color = TEXT
+        text.color = color
         text.textSize = dp(18f)
         text.textAlign = Paint.Align.LEFT
         c.drawText(label, r.left + dp(62f), r.centerY() - (text.ascent() + text.descent()) / 2f, text)
@@ -1248,7 +1599,12 @@ class GameView(context: Context) : View(context) {
             else -> "PLAY AGAIN"
         }, ACCENT, GLYPH, dp(20f), alpha)
         text.color = MUTED; text.textSize = dp(16f); text.alpha = alpha
-        drawCentered(c, "Menu", overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
+        if (state == State.LOST && canSkip()) {
+            drawCentered(c, "Skip (${skipsLeft()} left)", overlaySkipBtn.centerX(), overlaySkipBtn.centerY())
+            drawCentered(c, "Menu", overlayMenuHalf.centerX(), overlayMenuHalf.centerY())
+        } else {
+            drawCentered(c, "Menu", overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
+        }
         text.alpha = 255
         c.restore()
     }
