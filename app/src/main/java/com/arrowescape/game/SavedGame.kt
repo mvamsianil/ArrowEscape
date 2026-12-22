@@ -5,6 +5,7 @@ package com.arrowescape.game
  * stored themselves, so a save still works if an update changes the level generator.
  */
 class SavedGame(
+    /** Level number, or minus the day for a [Daily] puzzle. */
     val level: Int,
     val hearts: Int,
     val hintsLeft: Int,
@@ -43,7 +44,7 @@ class SavedGame(
                 else -> return null
             }
             require(h.size == 10 && elapsed >= NO_TIME)
-            require(h[1] >= 1 && h[2] in 1..maxHearts && h[3] >= 0)
+            require(h[1] != 0 && h[2] in 1..maxHearts && h[3] >= 0)
             require(h[8] in 1..MAX_SIDE && h[9] in 1..MAX_SIDE)
             val board = Board(h[8], h[9])
             if (body.isNotEmpty()) for (part in body.split(";")) {

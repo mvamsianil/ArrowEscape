@@ -3,7 +3,7 @@ docs/icon-512.png" width="96" align="left" alt="Arrow Escape icon">
 
 # Arrow Escape
 
-![Version](https://img.shields.io/badge/version-2.4.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-2.5.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -11,7 +11,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 2.4.0** · [Download the APK](releases/ArrowEscape.v2.4.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 2.5.0** · [Download the APK](releases/ArrowEscape.v2.5.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -27,10 +27,10 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
 | A burst as the arrow leaves | Mute / Vibration / Pause / Skip / Main menu / Exit | Resume or exit | Stars depend on your mistakes |
 
-| All levels | Zoomed in | Extreme level (level 500) |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/09-levels.png" width="240"> | <img src="docs/screenshots/10-zoom.png" width="240"> | <img src="docs/screenshots/08-hard-level.png" width="240"> |
-| Stars and difficulty of every level | Pinch or tap the magnifier | 171 arrows, one safe first move and one life |
+| All levels | Daily puzzle | Zoomed in | Extreme level (level 500) |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/09-levels.png" width="180"> | <img src="docs/screenshots/11-daily.png" width="180"> | <img src="docs/screenshots/10-zoom.png" width="180"> | <img src="docs/screenshots/08-hard-level.png" width="180"> |
+| Stars and difficulty of every level | Clear one a day to keep your streak | Pinch or tap the magnifier | 171 arrows, one safe first move and one life |
 
 ---
 
@@ -57,6 +57,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
+- **Daily puzzle and streak.** A new board every day, the same for everyone and generated on the device, so it works offline. Mondays are Easy and weekends are Super Hard. Clear it on consecutive days to build a streak.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page.
 - **Skip a level** you're stuck on, from the ☰ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
 - **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
@@ -126,7 +127,7 @@ Later levels of a tier are harder than earlier ones.
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 34 (Android 14) |
 | Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
-| Tests | JUnit 4: level generator, zoom, saved games and timer (`app/src/test`) |
+| Tests | JUnit 4: level generator, daily puzzle, zoom, saved games and timer (`app/src/test`) |
 | APK size | ~850 KB |
 
 ## Project structure
@@ -139,6 +140,7 @@ app/src/main/
 │   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
 │   ├── BoardCamera.kt    # Fits, zooms and moves the board
+│   ├── Daily.kt          # Puzzle of the day and streaks
 │   ├── SavedGame.kt      # Stores and restores a level in progress
 │   ├── GameAccessibility.kt  # Describes the canvas to TalkBack
 │   ├── BackHandler.kt    # Back button on Android 13+
@@ -156,13 +158,13 @@ releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<versio
 
 ## Install the APK
 
-1. Download [`releases/ArrowEscape.v2.4.0.apk`](releases/ArrowEscape.v2.4.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/ArrowEscape.v2.5.0.apk`](releases/ArrowEscape.v2.5.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/ArrowEscape.v2.4.0.apk
+adb install releases/ArrowEscape.v2.5.0.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -183,7 +185,7 @@ adb install releases/ArrowEscape.v2.4.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\ArrowEscape.v2.4.0.apk
+# Output: app\build\outputs\apk\debug\ArrowEscape.v2.5.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -207,8 +209,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.4.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `8` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.5.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `9` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -217,7 +219,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Colors | `companion object` and `tileColor()` in `GameView.kt` | dark navy theme |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `best_<difficulty>` (ms), `game` (level in progress).
+Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
 
 ---
 
@@ -244,6 +246,11 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 2.5.0 (2026-12-22)
+- **Daily puzzle:** a new board every day, the same for everyone, with no internet needed. Easy on Monday, Medium on Tuesday and Wednesday, Hard on Thursday and Friday, Super Hard at the weekend.
+- **Streaks** for clearing it on consecutive days. A puzzle started before midnight still counts for its day if it's finished the next day.
+- Daily puzzles have the timer and hints, and can set the Personal Best of their difficulty.
 
 ### 2.4.0 (2026-12-22)
 - **Zoom:** pinch to zoom in up to 3× and drag to move the board. A magnifier button appears on boards from 10×10 up. Hints bring the arrow into view.
@@ -306,5 +313,4 @@ For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launch
 - Release signing and a Play Store build (AAB)
 - Arrows that span several cells
 - Timed and move-limited challenge modes
-- Daily puzzle
 - Tablet and landscape layouts

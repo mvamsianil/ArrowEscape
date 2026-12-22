@@ -7,6 +7,15 @@ import org.junit.Test
 
 class SavedGameTest {
 
+    @Test
+    fun dailyPuzzleSurvivesSaving() {
+        val level = Daily.level(20_809)
+        val board = LevelGenerator.generate(level)
+        val saved = SavedGame.decode(SavedGame(level, 2, 1, -1, 5_000, board.analyze()!!, board).encode(), 3)!!
+        assertEquals(level, saved.level)
+        assertEquals(board.count, saved.board.count)
+    }
+
     private fun cells(b: Board) = b.arrows().map { listOf(it.id, it.x, it.y, it.dir.ordinal) }
 
     @Test

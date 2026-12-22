@@ -85,6 +85,7 @@ class GameView(context: Context) : View(context) {
         const val LEVELS_ID = 19
         const val PREV_PAGE_ID = 20
         const val NEXT_PAGE_ID = 21
+        const val DAILY_ID = 22
         const val ARROW_ID = 1000
         const val LEVEL_ID = 2000 // + level number
 
@@ -107,6 +108,7 @@ class GameView(context: Context) : View(context) {
     private var unlocked = prefs.getInt("unlocked", 1).coerceIn(1, TOTAL)
     /** Best stars per level, 0 if it hasn't been cleared. Index 0 is unused. */
     private val stars = IntArray(TOTAL + 1) { prefs.getInt("stars_$it", 0) }
+    private var streak = Streak(prefs.getLong("daily_last", 0L), prefs.getInt("daily_streak", 0))
     private var selectedLevel = unlocked
         set(value) {
             field = value
@@ -146,7 +148,9 @@ class GameView(context: Context) : View(context) {
             onBackNeededChanged?.invoke(value != State.MENU)
             syncClock()
         }
+    /** The level being played, or a negative number for a [Daily] puzzle. */
     private var level = 1
+    private val isDaily get() = level < 0
     private var board: Board? = null
     private var difficulty: Difficulty? = null
     private var hearts = MAX_HEARTS
@@ -241,6 +245,7 @@ class GameView(context: Context) : View(context) {
     private val skipItem = RectF()
     private val zoomBtn = RectF()
     private val levelsBtn = RectF()
+    private val dailyBtn = RectF()
     private val prevPageBtn = RectF()
     private val nextPageBtn = RectF()
     private val pageArea = RectF()
@@ -361,7 +366,8 @@ class GameView(context: Context) : View(context) {
         // On short screens the menu moves up to make room for the credits.
         val playY = min(h * 0.66f, creditsY - dp(52f + 12f + 52f + 14f + 68f))
         playBtn.set(w / 2f - dp(120f), playY, w / 2f + dp(120f), playY + dp(68f))
-        levelsBtn.set(playBtn.left, playBtn.bottom + dp(14f), playBtn.right, playBtn.bottom + dp(66f))
+        dailyBtn.set(w / 2f - dp(154f), playBtn.bottom + dp(14f), w / 2f - dp(4f), playBtn.bottom + dp(66f))
+        levelsBtn.set(w / 2f + dp(4f), dailyBtn.top, w / 2f + dp(154f), dailyBtn.bottom)
         val selY = min(h * 0.54f, playY - dp(84f))
         prevBtn.set(w / 2f - dp(140f), selY - dp(30f), w / 2f - dp(80f), selY + dp(30f))
         nextBtn.set(w / 2f + dp(80f), selY - dp(30f), w / 2f + dp(140f), selY + dp(30f))
@@ -394,7 +400,7 @@ class GameView(context: Context) : View(context) {
 
     /** Generates level [n] on the worker thread unless it's already there or on its way. */
     private fun loadLevel(n: Int) {
-        if (released || n !in 1..TOTAL || levels.get(n) != null) return
+        if (released || n == 0 || n > TOTAL || levels.get(n) != null) return
         wantedLevel = n
         if (!loading.add(n)) return
         worker.execute {
@@ -486,13 +492,18 @@ class GameView(context: Context) : View(context) {
     private fun win(now: Long) {
         earnedStars = (MAX_HEARTS - mistakes).coerceIn(1, 3)
         val e = prefs.edit()
-        if (level < TOTAL && level + 1 > unlocked) {
-            unlocked = level + 1
-            e.putInt("unlocked", unlocked)
-        }
-        if (earnedStars > stars[level]) {
-            stars[level] = earnedStars
-            e.putInt("stars_$level", earnedStars)
+        if (isDaily) {
+            streak = streak.cleared(Daily.day(level), Daily.today())
+            e.putLong("daily_last", streak.last).putInt("daily_streak", streak.count)
+        } else {
+            if (level < TOTAL && level + 1 > unlocked) {
+                unlocked = level + 1
+                e.putInt("unlocked", unlocked)
+            }
+            if (earnedStars > stars[level]) {
+                stars[level] = earnedStars
+                e.putInt("stars_$level", earnedStars)
+            }
         }
         val tier = Tier.of(level)
         val time = clock.elapsed
@@ -500,8 +511,10 @@ class GameView(context: Context) : View(context) {
         if (newBest) e.putLong("best_${tier.name}", time)
         e.remove(SAVED_GAME)
         e.apply()
-        loadLevel(level + 1)
-        selectedLevel = unlocked
+        if (!isDaily) {
+            loadLevel(level + 1)
+            selectedLevel = unlocked
+        }
         sfx.win()
         haptics.win()
         state = State.WON
@@ -634,7 +647,7 @@ class GameView(context: Context) : View(context) {
         if (confirm != null) { confirm = null; invalidate(); a11y.contentChanged(); return true }
         if (paused) { paused = false; invalidate(); a11y.contentChanged(); return true }
         if (state == State.PLAYING && (board?.count ?: 0) > 0) { ask(Confirm.MAIN_MENU); invalidate(); a11y.contentChanged(); return true }
-        selectedLevel = if (state == State.WON) unlocked else level
+        if (!isDaily) selectedLevel = if (state == State.WON) unlocked else level
         state = State.MENU
         menuOpen = false
         paused = false
@@ -682,7 +695,7 @@ class GameView(context: Context) : View(context) {
 
     private fun exitToMenu() {
         confirm = null
-        selectedLevel = level
+        if (!isDaily) selectedLevel = level
         state = State.MENU
         menuOpen = false
         paused = false
@@ -800,6 +813,7 @@ class GameView(context: Context) : View(context) {
                 playBtn.contains(x, y) -> { sfx.click(); startLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
+                dailyBtn.contains(x, y) -> { sfx.click(); startLevel(Daily.level(Daily.today())) }
                 levelsBtn.contains(x, y) -> { sfx.click(); openLevels() }
             }
             State.LEVELS -> when {
@@ -848,6 +862,10 @@ class GameView(context: Context) : View(context) {
             }
             State.WON, State.LOST -> if (now - stateChangedAt > 450) {
                 when {
+                    state == State.WON && isDaily -> when {
+                        overlayBtn.contains(x, y) -> { sfx.click(); onBack() }
+                        overlayMenuBtn.contains(x, y) -> { sfx.click(); startLevel(level) }
+                    }
                     overlayBtn.contains(x, y) -> { sfx.click(); startLevel(if (state == State.WON && level < TOTAL) level + 1 else level) }
                     state == State.LOST && canSkip() -> when {
                         overlaySkipBtn.contains(x, y) -> { sfx.click(); skipLevel() }
@@ -889,9 +907,13 @@ class GameView(context: Context) : View(context) {
 
     private fun statusLabel(): String {
         val b = board ?: return ""
-        return "Level $level of $TOTAL, ${Tier.of(level).label}. ${arrowsLeft(b)}. ${heartsLabel()}. " +
+        return "${levelName()}, ${Tier.of(level).label}. ${arrowsLeft(b)}. ${heartsLabel()}. " +
             "Board has ${b.rows} rows and ${b.cols} columns. ${spokenTimes()}"
     }
+
+    private fun levelName() = if (isDaily) "Daily puzzle, ${Daily.date(Daily.day(level))}" else "Level $level of $TOTAL"
+
+    private fun streakLabel(today: Long) = streak.current(today).let { if (it > 0) "$it-day streak" else "" }
 
     private fun spokenTimes(): String {
         val time = if (timed) "Time ${spokenTime(clock.elapsed)}." else "Not timed."
@@ -902,6 +924,8 @@ class GameView(context: Context) : View(context) {
     private fun wonTimes() = if (newBest) "New personal best, ${spokenTime(clock.elapsed)}." else spokenTimes()
 
     private fun overlayLabel() = when {
+        state == State.WON && isDaily ->
+            "Daily puzzle cleared. ${streakLabel(Daily.today())}. $earnedStars of 3 stars. ${wonTimes()}"
         state == State.WON && level == TOTAL -> "All $TOTAL levels complete. $earnedStars of 3 stars. ${wonTimes()}"
         state == State.WON -> "Level $level cleared. $earnedStars of 3 stars. ${wonTimes()}"
         state == State.LOST -> "Out of hearts. Check an arrow's path before you tap it."
@@ -930,6 +954,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(
                 PLAY_ID, "$play level $selectedLevel of $TOTAL, ${tier.label}$lives. $stars of 3 stars. $best", playBtn
             )
+            items += A11yItem(DAILY_ID, "Daily puzzle. ${dailyDetail()}", dailyBtn)
             items += A11yItem(LEVELS_ID, "All levels. ${clearedLabel()}", levelsBtn)
             items += A11yItem(
                 CREDITS_ID, "Developer: $DEVELOPER. Email: $DEVELOPER_EMAIL. Version $versionName",
@@ -965,6 +990,7 @@ class GameView(context: Context) : View(context) {
             )
             val main = when {
                 confirm != null -> "Keep playing"
+                state == State.WON && isDaily -> "Main menu"
                 state == State.WON -> if (level < TOTAL) "Next level" else "Play again"
                 state == State.LOST -> "Try again"
                 else -> "Resume"
@@ -975,7 +1001,13 @@ class GameView(context: Context) : View(context) {
                 items += A11yItem(OVERLAY_MENU_ID, "Main menu", overlayMenuHalf)
                 return items
             }
-            items += A11yItem(OVERLAY_MENU_ID, confirm?.action ?: if (state == State.PLAYING) "Exit game" else "Main menu", overlayMenuBtn)
+            val second = when {
+                confirm != null -> confirm!!.action
+                state == State.PLAYING -> "Exit game"
+                state == State.WON && isDaily -> "Play again"
+                else -> "Main menu"
+            }
+            items += A11yItem(OVERLAY_MENU_ID, second, overlayMenuBtn)
             return items
         }
 
@@ -1086,6 +1118,7 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, label.uppercase(), w / 2f, selY + dp(64f))
 
         drawButton(c, playBtn, if (stars > 0) "REPLAY" else "PLAY", ACCENT, GLYPH, dp(24f))
+        drawSmallButton(c, dailyBtn, "DAILY PUZZLE", dailyDetail(), if (streak.done(Daily.today())) ACCENT else MUTED)
         drawSmallButton(c, levelsBtn, "ALL LEVELS", clearedLabel())
 
         // Developer credits
@@ -1106,13 +1139,20 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, "Version $versionName", w / 2f, ey + dp(23f))
     }
 
+    /** For example "Medium · 4-day streak". */
+    private fun dailyDetail(): String {
+        val today = Daily.today()
+        val status = if (streak.done(today)) "Done" else Daily.tier(today).label
+        return listOf(status, streakLabel(today)).filter { it.isNotEmpty() }.joinToString("  ·  ")
+    }
+
     /** A quieter button with a second line below its label. */
-    private fun drawSmallButton(c: Canvas, r: RectF, label: String, detail: String) {
+    private fun drawSmallButton(c: Canvas, r: RectF, label: String, detail: String, detailColor: Int = MUTED) {
         drawButton(c, r, "", PANEL, TEXT, dp(15f))
         text.color = TEXT
         text.textSize = dp(15f)
         drawCentered(c, label, r.centerX(), r.centerY() - dp(9f))
-        text.color = MUTED
+        text.color = detailColor
         text.textSize = dp(12f)
         fitText(detail, r.width() - dp(20f))
         drawCentered(c, detail, r.centerX(), r.centerY() + dp(11f))
@@ -1223,7 +1263,7 @@ class GameView(context: Context) : View(context) {
         val tier = Tier.of(level)
         // Room between the menu button and the hearts, centred.
         val hudWidth = 2f * min(w / 2f - menuBtn.right, w / 2f - dp(42f) - (tier.hearts - 1) * dp(30f)) - dp(12f)
-        val title = "LEVEL $level / $TOTAL"
+        val title = if (isDaily) "DAILY · ${Daily.date(Daily.day(level)).uppercase()}" else "LEVEL $level / $TOTAL"
         fitText(title, hudWidth)
         drawCentered(c, title, w / 2f, menuBtn.centerY() - dp(6f))
         text.color = MUTED
@@ -1575,7 +1615,11 @@ class GameView(context: Context) : View(context) {
             drawCentered(c, "CLEARED!", w / 2f, h / 2f - dp(92f))
             text.color = MUTED; text.alpha = alpha; text.textSize = dp(15f)
             drawCentered(
-                c, if (level < TOTAL) "Level $level of $TOTAL complete" else "All $TOTAL levels complete",
+                c, when {
+                    isDaily -> listOf("Daily puzzle", streakLabel(Daily.today())).filter { it.isNotEmpty() }.joinToString("  ·  ")
+                    level < TOTAL -> "Level $level of $TOTAL complete"
+                    else -> "All $TOTAL levels complete"
+                },
                 w / 2f, h / 2f - dp(58f)
             )
             drawStars(c, w / 2f, h / 2f - dp(8f), dp(22f), earnedStars, alpha)
@@ -1595,6 +1639,7 @@ class GameView(context: Context) : View(context) {
 
         drawButton(c, overlayBtn, when {
             state == State.LOST -> "TRY AGAIN"
+            isDaily -> "DONE"
             level < TOTAL -> "NEXT LEVEL"
             else -> "PLAY AGAIN"
         }, ACCENT, GLYPH, dp(20f), alpha)
@@ -1603,7 +1648,8 @@ class GameView(context: Context) : View(context) {
             drawCentered(c, "Skip (${skipsLeft()} left)", overlaySkipBtn.centerX(), overlaySkipBtn.centerY())
             drawCentered(c, "Menu", overlayMenuHalf.centerX(), overlayMenuHalf.centerY())
         } else {
-            drawCentered(c, "Menu", overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
+            val label = if (state == State.WON && isDaily) "Play again" else "Menu"
+            drawCentered(c, label, overlayMenuBtn.centerX(), overlayMenuBtn.centerY())
         }
         text.alpha = 255
         c.restore()

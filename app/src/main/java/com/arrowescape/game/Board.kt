@@ -71,7 +71,8 @@ enum class Tier(
     EXTREME("Extreme", 100, 15, 1, 1);
 
     companion object {
-        fun of(level: Int): Tier = LevelPlan.tier(level)
+        /** [level] can also be a [Daily] puzzle. */
+        fun of(level: Int): Tier = if (level < 0) Daily.tier(Daily.day(level)) else LevelPlan.tier(level)
     }
 }
 
@@ -195,7 +196,7 @@ object LevelGenerator {
 
     private fun spec(level: Int): Spec {
         val tier = Tier.of(level)
-        val p = LevelPlan.progress(level)
+        val p = if (level < 0) 0.5 else LevelPlan.progress(level)
         fun ramp(from: Double, to: Double) = from + (to - from) * p
         return when (tier) {
             Tier.EASY -> ramp(0.30, 0.60).let { Spec(tier.size, it, it, ramp(0.0, 0.35), 1) }
@@ -214,9 +215,11 @@ object LevelGenerator {
      *
      * Several candidate boards are built and the one with the fewest safe moves is kept: few
      * free arrows at the start, and few per round after that.
+     *
+     * A negative [level] is a [Daily] puzzle.
      */
     fun generate(level: Int): Board {
-        require(level in 1..TOTAL_LEVELS) { "No level $level" }
+        require(level in 1..TOTAL_LEVELS || level < 0) { "No level $level" }
         val rnd = Random(level * 7919L + 104729L)
         val spec = spec(level)
         return (1..spec.candidates).map { build(spec, rnd) }.minBy { b ->
