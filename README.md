@@ -3,7 +3,7 @@ docs/icon-512.png" width="96" align="left" alt="Arrow Escape icon">
 
 # Arrow Escape
 
-![Version](https://img.shields.io/badge/version-2.2.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-2.3.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -11,7 +11,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 2.2.0** · [Download the APK](releases/ArrowEscape.v2.2.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 2.3.0** · [Download the APK](releases/ArrowEscape.v2.3.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -43,6 +43,8 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 **Stars:** 3 stars for no mistakes, 2 stars for one mistake, 1 star for two mistakes.
 
+**Time:** a timer runs while you play. Your fastest clear on each difficulty is your **Personal Best (PB)** for it.
+
 **Hint** (3 per level, 1 on Extreme) highlights an arrow you can tap safely. **Restart** resets the current level, after asking you to confirm.
 
 ---
@@ -53,7 +55,8 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 - **Five difficulty tiers:** Easy, Medium, Hard, Super Hard and Extreme, on boards from 6×6 to 15×15 (see [Difficulty tiers](#difficulty-tiers)).
 - **Confirmation before Restart, Main menu and Exit,** including the back button, so a stray tap can't wipe a level in progress.
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
-- **Progress is saved.** Unlocked levels, your best stars per level and the level you're in the middle of are stored on the device.
+- **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
+- **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
 - **In-game menu (☰):**
   - **Mute / Unmute** turns all sound effects off or on. The label shows the action you can take. The setting is saved.
   - **Vibration: On / Off** turns vibration off or on. The setting is saved.
@@ -119,7 +122,7 @@ Later levels of a tier are harder than earlier ones.
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 34 (Android 14) |
 | Build | Gradle 8.9, Android Gradle Plugin 8.7.3 |
-| Tests | JUnit 4: level generator tests (`app/src/test`) |
+| Tests | JUnit 4: level generator, saved games and timer (`app/src/test`) |
 | APK size | ~850 KB |
 
 ## Project structure
@@ -135,6 +138,7 @@ app/src/main/
 │   ├── GameAccessibility.kt  # Describes the canvas to TalkBack
 │   ├── BackHandler.kt    # Back button on Android 13+
 │   ├── Haptics.kt        # Vibration patterns + on/off state
+│   ├── GameClock.kt      # Level timer and time formatting
 │   └── Sfx.kt            # Synthesized sound effects + mute state
 └── res/                  # Theme, colors, launcher icon (adaptive vector + PNG per density)
 app/src/test/.../LevelGeneratorTest.kt  # Solvability, determinism, difficulty-curve tests
@@ -147,13 +151,13 @@ releases/                 # Prebuilt APKs, one per version: ArrowEscape.v<versio
 
 ## Install the APK
 
-1. Download [`releases/ArrowEscape.v2.2.0.apk`](releases/ArrowEscape.v2.2.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/ArrowEscape.v2.3.0.apk`](releases/ArrowEscape.v2.3.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/ArrowEscape.v2.2.0.apk
+adb install releases/ArrowEscape.v2.3.0.apk
 ```
 
 > The APK is signed with a debug key and is meant for testing and sideloading. A Play Store build needs a release signing key (see [Roadmap](#roadmap)).
@@ -174,7 +178,7 @@ adb install releases/ArrowEscape.v2.2.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleDebug
-# Output: app\build\outputs\apk\debug\ArrowEscape.v2.2.0.apk
+# Output: app\build\outputs\apk\debug\ArrowEscape.v2.3.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -198,8 +202,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.2.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `6` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `2.3.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `7` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -208,7 +212,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Colors | `companion object` and `tileColor()` in `GameView.kt` | dark navy theme |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `game` (level in progress).
+Saved player data (`SharedPreferences`, file `arrow_escape`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `best_<difficulty>` (ms), `game` (level in progress).
 
 ---
 
@@ -235,6 +239,12 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 2.3.0 (2026-12-22)
+- **Timer** on every level. It pauses on the Pause screen, in the Restart, Main menu and Exit popups, and when the app goes to the background. It's saved with the level and continues where it stopped.
+- **Personal Best per difficulty,** shown during the game, on the menu, on the Pause screen and when you clear a level.
+- The arrows are hidden while the timer is stopped, so pausing gives no extra time to think.
+- Note: a level saved by an older version has no time, so it shows `--:--` and can't set a PB until it's restarted.
 
 ### 2.2.0 (2026-12-22)
 - **500 levels,** with the total shown on the menu and in the game (for example "LEVEL 20 / 500").

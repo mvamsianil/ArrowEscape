@@ -17,13 +17,14 @@ class SavedGameTest {
             repeat(3) { board.remove(board.freeArrows().first()) }
             val hint = board.freeArrows().firstOrNull()?.id ?: -1
 
-            val saved = SavedGame.decode(SavedGame(level, 2, 1, hint, difficulty, board).encode(), 3)
+            val saved = SavedGame.decode(SavedGame(level, 2, 1, hint, 83_456, difficulty, board).encode(), 3)
             assertNotNull(saved)
             saved!!
             assertEquals(level, saved.level)
             assertEquals(2, saved.hearts)
             assertEquals(1, saved.hintsLeft)
             assertEquals(hint, saved.hintId)
+            assertEquals(83_456, saved.elapsed)
             assertEquals(difficulty, saved.difficulty)
             assertEquals(board.cols to board.rows, saved.board.cols to saved.board.rows)
             assertEquals(cells(board), cells(saved.board))
@@ -33,8 +34,17 @@ class SavedGameTest {
     @Test
     fun emptyBoardIsKept() {
         // The app can close while the last arrow is still flying; the win must not be lost.
-        val saved = SavedGame.decode(SavedGame(1, 3, 3, -1, Difficulty(3, 3, 8), Board(4, 4)).encode(), 3)
+        val saved = SavedGame.decode(SavedGame(1, 3, 3, -1, 5_000, Difficulty(3, 3, 8), Board(4, 4)).encode(), 3)
         assertEquals(0, saved!!.board.count)
+    }
+
+    @Test
+    fun savesFromBeforeTheTimerStillLoad() {
+        val saved = SavedGame.decode("1,13,3,3,-1,10,19,48,7,9|35,0,0,0;43,1,0,0", 3)!!
+        assertEquals(SavedGame.NO_TIME, saved.elapsed)
+        assertEquals(2, saved.board.count)
+        // It must stay untimed when saved again.
+        assertEquals(SavedGame.NO_TIME, SavedGame.decode(saved.encode(), 3)!!.elapsed)
     }
 
     @Test
@@ -42,6 +52,8 @@ class SavedGameTest {
         val bad = listOf(
             "", "|", "junk", "1,2,3|",
             "9,1,3,3,-1,3,3,8,4,4|",          // unknown format
+            "2,1,3,3,-1,3,3,8,4,4|",          // no time
+            "2,1,3,3,-1,3,3,8,4,4,-5|",       // negative time
             "1,1,0,3,-1,3,3,8,4,4|",          // no hearts
             "1,1,4,3,-1,3,3,8,4,4|",          // too many hearts
             "1,1,3,3,-1,3,3,8,4,4|0,9,9,0",   // off the board

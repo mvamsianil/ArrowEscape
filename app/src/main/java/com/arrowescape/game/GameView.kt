@@ -124,6 +124,7 @@ class GameView(context: Context) : View(context) {
         set(value) {
             field = value
             onBackNeededChanged?.invoke(value != State.MENU)
+            syncClock()
         }
     private var level = 1
     private var board: Board? = null
@@ -136,7 +137,34 @@ class GameView(context: Context) : View(context) {
     private var stateChangedAt = 0L
     private var menuOpen = false
     private var paused = false
+        set(value) {
+            field = value
+            syncClock()
+        }
     private var confirm: Confirm? = null
+        set(value) {
+            field = value
+            syncClock()
+        }
+
+    // ---- timer ----
+    private val clock = GameClock { SystemClock.uptimeMillis() }
+    /** False for a level saved before there was a timer: its real time is unknown, so it can't set a best. */
+    private var timed = true
+    private var newBest = false
+    private val tick = Runnable { invalidate() }
+
+    /** Personal best of a difficulty in ms, or null if none of its levels has been cleared yet. */
+    private fun best(tier: Tier): Long? = prefs.getLong("best_${tier.name}", 0L).takeIf { it > 0 }
+
+    /** The clock runs while the board can be played, and stops with the last arrow, not its animation. */
+    private fun syncClock() {
+        clock.running = state == State.PLAYING && !paused && confirm == null && (board?.count ?: 0) > 0
+    }
+
+    private fun timeText(tenths: Boolean = false) = if (timed) formatTime(clock.elapsed, tenths) else "--:--"
+
+    private fun bestText(tier: Tier) = "PB " + (best(tier)?.let { formatTime(it, tenths = true) } ?: "--:--")
 
     // ---- sound ----
     private val sfx = Sfx(context).also { it.muted = prefs.getBoolean("muted", false) }
@@ -263,7 +291,7 @@ class GameView(context: Context) : View(context) {
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val hudBottom = safeTop + dp(84f)
+        val hudBottom = safeTop + dp(112f) // buttons, then the timer row
         val btnH = dp(56f)
         val btnY = h - safeBottom - dp(28f) - btnH
         val areaTop = hudBottom
@@ -370,6 +398,9 @@ class GameView(context: Context) : View(context) {
         menuOpen = false
         paused = false
         confirm = null
+        clock.reset(0)
+        timed = true
+        newBest = false
         levelStart = SystemClock.uptimeMillis()
         doLayout()
         invalidate()
@@ -382,7 +413,7 @@ class GameView(context: Context) : View(context) {
         val d = difficulty
         val e = prefs.edit()
         if (state == State.PLAYING && b != null && d != null) {
-            e.putString(SAVED_GAME, SavedGame(level, hearts, hintsLeft, hintId, d, b).encode())
+            e.putString(SAVED_GAME, SavedGame(level, hearts, hintsLeft, hintId, if (timed) clock.elapsed else SavedGame.NO_TIME, d, b).encode())
         } else {
             e.remove(SAVED_GAME)
         }
@@ -399,6 +430,8 @@ class GameView(context: Context) : View(context) {
         hearts = saved.hearts.coerceAtMost(Tier.of(level).hearts)
         mistakes = Tier.of(level).hearts - hearts
         hintsLeft = saved.hintsLeft
+        timed = saved.elapsed != SavedGame.NO_TIME
+        clock.reset(saved.elapsed.coerceAtLeast(0))
         hintId = saved.hintId
         hintStart = SystemClock.uptimeMillis()
         levelStart = hintStart
@@ -415,6 +448,10 @@ class GameView(context: Context) : View(context) {
             e.putInt("unlocked", unlocked)
         }
         if (earnedStars > prefs.getInt("stars_$level", 0)) e.putInt("stars_$level", earnedStars)
+        val tier = Tier.of(level)
+        val time = clock.elapsed
+        newBest = timed && time > 0 && time < (best(tier) ?: Long.MAX_VALUE)
+        if (newBest) e.putLong("best_${tier.name}", time)
         e.remove(SAVED_GAME)
         e.apply()
         loadLevel(level + 1)
@@ -448,6 +485,7 @@ class GameView(context: Context) : View(context) {
         val blocker = b.blocker(a)
         if (blocker == null) {
             b.remove(a)
+            syncClock()
             val cx = boardLeft + cell * (col + 0.5f)
             val cy = boardTop + cell * (row + 0.5f)
             flyers += Flyer(a, now, cx, cy)
@@ -647,12 +685,20 @@ class GameView(context: Context) : View(context) {
     private fun statusLabel(): String {
         val b = board ?: return ""
         return "Level $level of $TOTAL, ${Tier.of(level).label}. ${arrowsLeft(b)}. ${heartsLabel()}. " +
-            "Board has ${b.rows} rows and ${b.cols} columns."
+            "Board has ${b.rows} rows and ${b.cols} columns. ${spokenTimes()}"
     }
 
+    private fun spokenTimes(): String {
+        val time = if (timed) "Time ${spokenTime(clock.elapsed)}." else "Not timed."
+        val best = best(Tier.of(level))?.let { "Personal best ${spokenTime(it)}." } ?: "No personal best yet."
+        return "$time $best"
+    }
+
+    private fun wonTimes() = if (newBest) "New personal best, ${spokenTime(clock.elapsed)}." else spokenTimes()
+
     private fun overlayLabel() = when {
-        state == State.WON && level == TOTAL -> "All $TOTAL levels complete. $earnedStars of 3 stars."
-        state == State.WON -> "Level $level cleared. $earnedStars of 3 stars."
+        state == State.WON && level == TOTAL -> "All $TOTAL levels complete. $earnedStars of 3 stars. ${wonTimes()}"
+        state == State.WON -> "Level $level cleared. $earnedStars of 3 stars. ${wonTimes()}"
         state == State.LOST -> "Out of hearts. Check an arrow's path before you tap it."
         confirm != null -> confirm!!.let { "${it.title.lowercase().replaceFirstChar(Char::uppercase)} ${it.line1} ${it.line2}" }
         else -> "Paused. ${statusLabel()}"
@@ -675,8 +721,9 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(PREV_ID, "Previous level", prevBtn, enabled = selectedLevel > 1)
             items += A11yItem(NEXT_ID, "Next level", nextBtn, enabled = selectedLevel < unlocked)
             val play = if (selectedLevel < unlocked || stars > 0) "Replay" else "Play"
+            val best = best(tier)?.let { "${tier.label} personal best ${spokenTime(it)}." } ?: "No ${tier.label} personal best yet."
             items += A11yItem(
-                PLAY_ID, "$play level $selectedLevel of $TOTAL, ${tier.label}$lives. $stars of 3 stars.", playBtn
+                PLAY_ID, "$play level $selectedLevel of $TOTAL, ${tier.label}$lives. $stars of 3 stars. $best", playBtn
             )
             items += A11yItem(
                 CREDITS_ID, "Developer: $DEVELOPER. Email: $DEVELOPER_EMAIL. Version $versionName",
@@ -741,7 +788,14 @@ class GameView(context: Context) : View(context) {
         if (state == State.MENU) drawMenu(canvas, dt) else drawGame(canvas, now)
         updateAndDrawParticles(canvas, now, dt)
 
-        if (needsAnimation(now)) postInvalidateOnAnimation() else lastFrame = 0L
+        removeCallbacks(tick)
+        if (needsAnimation(now)) {
+            postInvalidateOnAnimation()
+        } else {
+            lastFrame = 0L
+            // Nothing is moving, so only redraw when the timer shows a new second.
+            if (clock.running) postDelayed(tick, 1000 - clock.elapsed % 1000)
+        }
     }
 
     private fun needsAnimation(now: Long): Boolean =
@@ -786,7 +840,7 @@ class GameView(context: Context) : View(context) {
         val stars = prefs.getInt("stars_$selectedLevel", 0)
         drawStars(c, w / 2f, selY + dp(36f), dp(9f), stars, 255)
         val tier = Tier.of(selectedLevel)
-        val label = if (tier.hearts == 1) "${tier.label}  ·  1 life" else tier.label
+        val label = (if (tier.hearts == 1) "${tier.label}  ·  1 life" else tier.label) + "  ·  " + bestText(tier)
         text.textSize = dp(13f)
         text.color = tierColor(tier)
         drawCentered(c, label.uppercase(), w / 2f, selY + dp(64f))
@@ -883,6 +937,20 @@ class GameView(context: Context) : View(context) {
             drawHeart(c, hx, menuBtn.centerY(), s, if (i < hearts) DANGER else DOT)
         }
 
+        // Timer on the left of the centre, personal best for this difficulty on the right
+        val timerY = menuBtn.bottom + dp(24f)
+        text.textSize = dp(18f)
+        val textDy = (text.ascent() + text.descent()) / 2f
+        text.color = TEXT
+        text.textAlign = Paint.Align.RIGHT
+        c.drawText(timeText(), w / 2f - dp(14f), timerY - textDy, text)
+        text.color = GOLD
+        text.textAlign = Paint.Align.LEFT
+        c.drawText(bestText(tier), w / 2f + dp(14f), timerY - textDy, text)
+        text.textAlign = Paint.Align.CENTER
+        fill.color = DOT
+        c.drawCircle(w / 2f, timerY, dp(2.5f), fill)
+
         // Board panel with a dot at each cell
         fill.color = PANEL
         c.drawRoundRect(boardRect, dp(18f), dp(18f), fill)
@@ -891,8 +959,9 @@ class GameView(context: Context) : View(context) {
             c.drawCircle(boardLeft + cell * (x + 0.5f), boardTop + cell * (y + 0.5f), cell * 0.06f, fill)
         }
 
-        // Arrows still on the board
-        for (a in b.arrows()) {
+        // Arrows still on the board. Hidden while the clock is stopped, so pausing gives no extra time to think.
+        val hidden = state == State.PLAYING && (paused || confirm != null)
+        if (!hidden) for (a in b.arrows()) {
             var cx = boardLeft + cell * (a.x + 0.5f)
             var cy = boardTop + cell * (a.y + 0.5f)
 
@@ -1117,6 +1186,9 @@ class GameView(context: Context) : View(context) {
         text.color = TEXT
         text.textSize = dp(30f)
         drawCentered(c, "PAUSED", w / 2f, h / 2f - dp(92f))
+        text.textSize = dp(16f)
+        text.color = MUTED
+        drawCentered(c, "${timeText()}  ·  ${bestText(Tier.of(level))}", w / 2f, h / 2f + dp(44f))
         drawButton(c, overlayBtn, "RESUME", ACCENT, GLYPH, dp(20f))
         text.color = MUTED
         text.textSize = dp(16f)
@@ -1155,7 +1227,11 @@ class GameView(context: Context) : View(context) {
                 c, if (level < TOTAL) "Level $level of $TOTAL complete" else "All $TOTAL levels complete",
                 w / 2f, h / 2f - dp(58f)
             )
-            drawStars(c, w / 2f, h / 2f + dp(4f), dp(22f), earnedStars, alpha)
+            drawStars(c, w / 2f, h / 2f - dp(8f), dp(22f), earnedStars, alpha)
+            text.color = if (newBest) GOLD else MUTED; text.alpha = alpha; text.textSize = dp(16f)
+            val times = if (newBest) "NEW PERSONAL BEST  ${timeText(tenths = true)}"
+            else "${timeText(tenths = true)}  ·  ${bestText(Tier.of(level))}"
+            drawCentered(c, times, w / 2f, h / 2f + dp(42f))
         } else {
             text.color = DANGER; text.alpha = alpha
             drawCentered(c, "OUT OF HEARTS", w / 2f, h / 2f - dp(92f))
