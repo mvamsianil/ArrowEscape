@@ -16,9 +16,11 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.Window
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.regex.Pattern
 import kotlin.math.min
 
 /**
@@ -31,8 +33,14 @@ class InfoDialog(
     private val title: String,
     private val subtitle: String,
     private val summary: String,
-    private val sections: Array<String>
+    private val sections: Array<String>,
+    /** The label of a button below the text, and what it does. */
+    private val extra: Pair<String, () -> Unit>? = null
 ) : Dialog(activity) {
+
+    private companion object {
+        val LINK: Pattern = Pattern.compile("https://[\\w./-]*[\\w/]")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,22 +69,19 @@ class InfoDialog(
             body.addView(label(sections[i + 1], 14f, theme.text).apply {
                 setLinkTextColor(theme.accentText)
                 Linkify.addLinks(this, Linkify.EMAIL_ADDRESSES)
+                Linkify.addLinks(this, LINK, "https://")
             }, margins(0f, 0f, 0f, 0f))
+        }
+        extra?.let { (name, action) ->
+            body.addView(label(name, 15f, theme.accentText, bold = true).asButton(action).apply {
+                background = rounded(theme.bg, 24f).apply { setStroke(dp(1.5f), theme.accentText) }
+            }, margins(0f, 20f, 0f, 0f))
         }
         page.addView(ScrollView(context).apply { addView(body) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f))
 
         page.addView(line(), LinearLayout.LayoutParams(MATCH_PARENT, dp(1f)))
-        page.addView(label(context.getString(R.string.close), 16f, Theme.GLYPH, bold = true).apply {
-            gravity = Gravity.CENTER
+        page.addView(label(context.getString(R.string.close), 16f, Theme.GLYPH, bold = true).asButton { dismiss() }.apply {
             background = rounded(theme.accent, 24f)
-            minHeight = dp(48f)
-            accessibilityDelegate = object : View.AccessibilityDelegate() {
-                override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
-                    super.onInitializeAccessibilityNodeInfo(host, info)
-                    info.className = "android.widget.Button"
-                }
-            }
-            setOnClickListener { dismiss() }
         }, margins(24f, 14f, 24f, 16f))
 
         setContentView(page)
@@ -111,6 +116,18 @@ class InfoDialog(
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
         setLineSpacing(0f, 1.15f)
         if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    private fun TextView.asButton(action: () -> Unit) = apply {
+        gravity = Gravity.CENTER
+        minHeight = dp(48f)
+        accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = "android.widget.Button"
+            }
+        }
+        setOnClickListener { action() }
     }
 
     private fun TextView.heading() = apply { if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = true }

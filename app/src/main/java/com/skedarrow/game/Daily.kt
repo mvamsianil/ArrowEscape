@@ -43,6 +43,12 @@ object Daily {
     /** Points for clearing a daily puzzle for the first time, whatever its difficulty. */
     const val POINTS = 1
 
+    /** The most points a player can hold, enough for two lives. More can be earned once some are spent. */
+    const val MAX_POINTS = 20
+
+    /** What a first clear adds to a balance of [points]. */
+    fun reward(points: Int): Int = POINTS.coerceAtMost((MAX_POINTS - points).coerceAtLeast(0))
+
     /**
      * Which of the 500 levels is the puzzle of [day]. Each tier goes through all its levels before
      * starting again, so a puzzle only comes back after 50 weeks or more.

@@ -16,13 +16,15 @@ class SavedGame(
     val difficulty: Difficulty,
     val board: Board,
     /** True if a life was bought in this attempt, which then earns one star at most. */
-    val boughtLife: Boolean = false
+    val boughtLife: Boolean = false,
+    /** Ads watched for a new life in this attempt. */
+    val adsWatched: Int = 0
 ) {
     fun encode(): String {
         val d = difficulty
         val header = listOf(
             FORMAT, level, hearts, hintsLeft, hintId, d.rounds, d.freeAtStart, d.arrows, board.cols, board.rows,
-            elapsed, if (boughtLife) 1 else 0
+            elapsed, if (boughtLife) 1 else 0, adsWatched
         ).joinToString(",")
         val arrows = board.arrows().joinToString(";") { "${it.id},${it.x},${it.y},${it.dir.ordinal}" }
         return "$header|$arrows"
@@ -54,7 +56,7 @@ class SavedGame(
                 require(board.inside(x, y) && board[x, y] == null)
                 board.place(Arrow(id, x, y, Dir.entries[dir]))
             }
-            SavedGame(h[1], h[2], h[3], h[4], elapsed, Difficulty(h[5], h[6], h[7]), board, fields.getOrNull(11) == "1")
+            SavedGame(h[1], h[2], h[3], h[4], elapsed, Difficulty(h[5], h[6], h[7]), board, fields.getOrNull(11) == "1", fields.getOrNull(12)?.toInt() ?: 0)
         } catch (_: IllegalArgumentException) { // includes NumberFormatException
             null
         } catch (_: IndexOutOfBoundsException) {

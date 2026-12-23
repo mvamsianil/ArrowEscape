@@ -11,6 +11,7 @@ import android.view.WindowInsetsController
 class MainActivity : Activity() {
 
     private lateinit var game: GameView
+    private lateinit var lifeAd: AdMobLifeAd
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,9 +21,15 @@ class MainActivity : Activity() {
             showInfo(R.string.help_title, R.string.help_subtitle, R.string.help_summary, R.array.help_sections)
         }
         game.onPrivacy = {
-            showInfo(R.string.privacy_title, R.string.privacy_subtitle, R.string.privacy_summary, R.array.privacy_sections)
+            showInfo(
+                R.string.privacy_title, R.string.privacy_subtitle, R.string.privacy_summary, R.array.privacy_sections,
+                if (lifeAd.hasChoices) getString(R.string.ad_choices) to lifeAd::showChoices else null
+            )
         }
+        lifeAd = AdMobLifeAd(this, game::onAdChanged)
+        game.lifeAd = lifeAd
         setContentView(game)
+        lifeAd.askConsent()
         hideSystemBars()
         if (Build.VERSION.SDK_INT >= 33) {
             BackHandler.register(this) { game.onBack() }
@@ -34,9 +41,9 @@ class MainActivity : Activity() {
         getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
     }
 
-    private fun showInfo(title: Int, subtitle: Int, summary: Int, sections: Int) {
+    private fun showInfo(title: Int, subtitle: Int, summary: Int, sections: Int, extra: Pair<String, () -> Unit>? = null) {
         InfoDialog(
-            this, game.theme, getString(title), getString(subtitle), getString(summary), resources.getStringArray(sections)
+            this, game.theme, getString(title), getString(subtitle), getString(summary), resources.getStringArray(sections), extra
         ).show()
     }
 

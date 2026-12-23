@@ -11,7 +11,7 @@ Skedarrow: Arrow Puzzle
 ## Short description (80)
 
 ```
-Find the clear path and tap arrows off the board. 500 levels, no ads, offline.
+Find the clear path and tap arrows off the board. 500 levels, no forced ads.
 ```
 
 ## Full description (4,000)
@@ -25,7 +25,10 @@ Tap an arrow and it shoots off the board in the direction it points. If another 
 From quick Easy boards to Extreme ones with a single life. The difficulty is mixed, so you never know what comes next.
 
 A NEW PUZZLE EVERY DAY
-Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the day you installed the game. Each one you clear gives a point, and 10 points buy a new life when you run out of hearts.
+Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the day you installed the game. Each one you clear gives a point.
+
+KEEP YOUR WIN STREAK
+Clear level after level to build your streak. Out of hearts? Use 10 points or watch an ad to get a new life and carry on from the same board.
 
 BEAT YOUR BEST TIME
 Every level is timed, with a personal best for each difficulty.
@@ -39,7 +42,7 @@ MADE TO BE COMFORTABLE
 • Turn sound and vibration off separately
 
 NO STRINGS ATTACHED
-No ads. No purchases. No account. No internet needed. Close the game at any time and carry on where you left off.
+No forced ads: you only see one if you choose to watch it for a new life. No purchases. No account. You can play offline. Close the game at any time and carry on where you left off.
 
 Find the clear path. Let it fly.
 ```

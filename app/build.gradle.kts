@@ -6,8 +6,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "3.7.1"
-val appVersionCode = 22
+val appVersion = "3.8.0"
+val appVersionCode = 23
 
 // The release key lives outside the project, so it can't end up on GitHub. See "Release signing" in the README.
 val signingDir = File(System.getProperty("user.home"), ".flyarrow")
@@ -15,6 +15,13 @@ val signing = Properties().apply {
     File(signingDir, "keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 val canSign = signing.containsKey("storeFile")
+
+// Google's public test IDs. They only show test ads and earn nothing.
+val testAdApp = "ca-app-pub-3940256099942544~3347511713"
+val testAdUnit = "ca-app-pub-3940256099942544/5224354917"
+// The real IDs come from gradle.properties. Without them release builds show test ads too.
+val adApp = providers.gradleProperty("admobAppId").orNull?.takeIf { it.isNotBlank() } ?: testAdApp
+val adUnit = providers.gradleProperty("admobRewardedId").orNull?.takeIf { it.isNotBlank() } ?: testAdUnit
 
 // Names the app bundle: Skedarrow.v<version>-release.aab
 base.archivesName = "Skedarrow.v$appVersion"
@@ -29,6 +36,8 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
+        manifestPlaceholders["adApp"] = testAdApp
+        resValue("string", "ad_unit", testAdUnit)
     }
 
     signingConfigs {
@@ -44,6 +53,8 @@ android {
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
+            manifestPlaceholders["adApp"] = adApp
+            resValue("string", "ad_unit", adUnit)
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
@@ -61,12 +72,18 @@ android {
         }
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
 dependencies {
+    // Only for the optional ad that gives a new life. The consent form comes with it.
+    implementation("com.google.android.gms:play-services-ads:25.6.0")
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     testImplementation("junit:junit:4.13.2")
 }
 

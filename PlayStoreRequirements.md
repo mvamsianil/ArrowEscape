@@ -2,7 +2,7 @@
 
 What's done and what's left before Skedarrow can be published on Google Play.
 
-**App ID:** `com.skedarrow.game` · **Current version:** 3.7.1 · **Last checked:** 2026-12-23
+**App ID:** `com.skedarrow.game` · **Current version:** 3.8.0 · **Last checked:** 2026-12-23
 
 - `[x]` done, `[ ]` to do
 - **You** = only the account owner can do it. **Dev** = work in this project.
@@ -17,6 +17,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 | Android 16 update and AAB | Done |
 | Privacy policy | Done, the link has to be entered in Play Console |
 | Store listing | Text and images done, the trademark check is left |
+| Ads | Working with test ads. Real ones need an AdMob account (section 8) |
 | Play Console account and forms | To do |
 | Closed test, 12 testers for 14 days | To do, **takes the longest** |
 
@@ -26,11 +27,11 @@ What's done and what's left before Skedarrow can be published on Google Play.
 
 - [x] Final name in the app, launcher and README: Skedarrow
 - [x] Unique app ID `com.skedarrow.game` (permanent once published)
-- [x] Back button, saved levels, auto-pause and Exit work
+- [x] Back button, saved levels, auto-pause and Main menu work
 - [x] Screen layout handles notches, tablets, foldables and split screen
 - [x] TalkBack support and a colour-blind theme
-- [x] Only one permission: vibration. No internet access, ads, purchases or accounts
-- [x] Unit tests pass (levels, saved games, timer, daily puzzle, zoom, themes)
+- [x] Permissions: vibration, and for the optional ad internet access and the advertising ID. No purchases or accounts
+- [x] Unit tests pass (levels, saved games, timer, daily puzzle, points, win streak, ad limits, zoom, themes)
 - [x] Signed release version tested on a real phone (Galaxy S24 FE)
 - [x] **Dev** Privacy policy link or text inside the app (see section 4)
 - [ ] **Dev** Test on Android 8, the oldest supported version *(recommended)*
@@ -40,7 +41,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 - [x] **Dev** Target Android 16 (API 36). Google Play has required it for new apps [since 31 August 2026][target]
 - [x] **Dev** Update the build tools as needed for API 36, and install the Android 16 SDK platform
 - [x] **Dev** Test again with the Android 16 rules: back button, full screen, large screens (on an Android 17 emulator)
-- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.7.1-release.aab`
+- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.8.0-release.aab`
 - [x] Version code goes up with every release
 - [x] Release build is minified and not debuggable
 
@@ -96,17 +97,28 @@ From [Google's sign-up page][account]:
 
 ## 7. Forms in Play Console
 
-Suggested answers for the app as it is now. Check them again if you add ads, purchases or online features.
+Suggested answers for the app as it is now. Check them again if you add purchases or online features.
 
-- [ ] **You** Data safety: no data collected, no data shared
-- [ ] **You** Ads: no
+- [ ] **You** Data safety: data is collected and shared by Google's ad library: approximate location (from the IP address), app interactions, crash logs and diagnostics, device or other IDs. For advertising, analytics and fraud prevention, encrypted in transit. Check it against [Google's list][addata]
+- [ ] **You** Ads: yes
+- [ ] **You** Advertising ID: yes, for advertising
 - [ ] **You** App access: everything is available without signing in
 - [ ] **You** Content rating questionnaire: a puzzle game with no violence, gambling, chat or user content
-- [ ] **You** Target audience: choosing 13 and over is simplest. Including children brings in the Families policy
+- [ ] **You** Target audience: choose 13 and over. The privacy policy says the game isn't directed at children under 13, and ads for children have extra rules
 - [ ] **You** Any other declarations Play Console lists
 - [ ] **You** Countries, and free or paid
 
-## 8. Testing and launch
+## 8. Ads
+
+The game shows an ad only when a player asks for a new life. Until these are done it shows Google's test ads, which earn nothing.
+
+- [ ] **You** Create an AdMob account, add the app, and create a **rewarded** ad unit
+- [ ] **You** Send the app ID and the ad unit ID to put in `gradle.properties` (see "Ads" in the README)
+- [ ] **You** In AdMob, under Privacy & messaging, create the consent message for Europe
+- [ ] **You** Register your phone as a test device in AdMob, and never tap real ads in your own game
+- [ ] **You** Link the app in AdMob to its Google Play page once it's published
+
+## 9. Testing and launch
 
 [New personal accounts][testing] (created after 13 November 2023) must run a closed test before they can publish.
 
@@ -118,7 +130,7 @@ Suggested answers for the app as it is now. Check them again if you add ads, pur
 - [ ] **You** Apply for production access. The review usually takes 7 days or less
 - [ ] **You** Release to production
 
-## 9. Rules coming later
+## 10. Rules coming later
 
 - [ ] **By April 2027:** apps must meet [Google's quality level for foldables][adaptive] and include 3 foldable screenshots, or they can't be published or updated. Games have a separate requirements page that still needs checking
 - [ ] **By August 2027:** new apps and updates must target Android 17 (API 37)
@@ -141,5 +153,6 @@ Because of the 14-day test and the review, allow **at least 3 to 4 weeks** from 
 [privacy]: https://support.google.com/googleplay/android-developer/answer/10144311?hl=en
 [assets]: https://support.google.com/googleplay/android-developer/answer/9866151?hl=en
 [account]: https://support.google.com/googleplay/android-developer/answer/6112435?hl=en
+[addata]: https://developers.google.com/admob/android/privacy/play-data-disclosure
 [testing]: https://support.google.com/googleplay/android-developer/answer/14151465?hl=en
 [adaptive]: https://developer.android.com/blog/posts/google-play-adaptive-quality-standards

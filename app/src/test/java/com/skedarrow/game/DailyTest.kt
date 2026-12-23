@@ -120,4 +120,12 @@ class DailyTest {
         assertEquals(1, log.streak(100))
         assertEquals(1, log.count)
     }
+
+    @Test
+    fun pointsStopAtTheMaximum() {
+        assertEquals(1, Daily.reward(0))
+        assertEquals("the last one still counts", 1, Daily.reward(Daily.MAX_POINTS - 1))
+        assertEquals(0, Daily.reward(Daily.MAX_POINTS))
+        assertEquals("never takes points away", 0, Daily.reward(Daily.MAX_POINTS + 5))
+    }
 }

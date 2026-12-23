@@ -2,15 +2,15 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.7.1-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.8.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
-A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off the board, but only if its path is clear. The levels are generated and can always be solved. The game has hearts, hints, star ratings and synthesized sound effects. It's written in pure Kotlin and uses no third-party libraries.
+A minimalistic, completely free to play arrow puzzle game for Android. Tap an arrow to send it flying off the board, but only if its path is clear. The levels are generated and can always be solved. The game has hearts, hints, star ratings and synthesized sound effects. It's written in pure Kotlin. The only library is Google's, for the optional ad that gives a new life.
 
 <br clear="left">
 
-**Current version: 3.7.1** · [Download the APK](releases/Skedarrow.v3.7.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.8.0** · [Download the APK](releases/Skedarrow.v3.8.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -24,7 +24,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | Arrow flies off | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
-| A burst as the arrow leaves | Sound, pause, skip, exit, help and privacy policy | Resume or exit | Stars depend on your mistakes |
+| A burst as the arrow leaves | Sound, pause, skip, main menu, help and privacy policy | Resume or go to the main menu | Stars depend on your mistakes |
 
 | All levels | Daily puzzle | Zoomed in | Extreme level (level 500) |
 |:---:|:---:|:---:|:---:|
@@ -39,7 +39,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | How to play | Privacy policy | New life |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/15-how-to-play.png" width="240"> | <img src="docs/screenshots/17-privacy-policy.png" width="240"> | <img src="docs/screenshots/16-new-life.png" width="240"> |
-| In the ⚙ menu, on the home screen and during a level | Also in the ⚙ menu, and in [PRIVACY.md](PRIVACY.md) | 10 points let you carry on from the same board |
+| In the ⚙ menu, on the home screen and during a level | Also in the ⚙ menu, and in [PRIVACY.md](PRIVACY.md) | Watch an ad or use 10 points to carry on from the same board |
 
 ---
 
@@ -55,7 +55,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 **Time:** a timer runs while you play. Your fastest clear on each difficulty is your **Personal Best (PB)** for it.
 
-**Hint** (3 per level, 1 on Extreme) highlights an arrow you can tap safely. **Restart** resets the current level, after asking you to confirm.
+**Hint** (3 per level, 1 on Extreme) highlights an arrow you can tap safely. **Pause** stops the timer. **Restart** resets the current level, after asking you to confirm.
 
 ---
 
@@ -63,26 +63,28 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 - **500 levels that can always be solved.** Each level comes from a fixed seed, so level *N* is always the same board. The menu and the game show your level out of 500.
 - **Five difficulty tiers:** Easy, Medium, Hard, Super Hard and Extreme, on boards from 6×6 to 15×15 (see [Difficulty tiers](#difficulty-tiers)).
-- **Confirmation before Restart, Main menu and Exit,** including the back button, so a stray tap can't wipe a level in progress.
+- **Leave a level at any time.** The back button pauses it. **Main menu** keeps it, and the home screen offers **Continue**. Restart asks first, so a stray tap can't wipe a level in progress.
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. Daily puzzles have no timer and no PB. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
 - **Daily puzzle, calendar and streak.** Each date has one of the 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
 - **Help for new players.** Level 1 shows a tip until you clear it, and **How to play** is in the ⚙ menu.
-- **Points and new lives.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. When you run out of hearts, 10 points buy a new life: you carry on from the same board with one heart, in daily puzzles and normal levels. A level finished that way earns 1 star.
+- **Win streak.** Every new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Restart, Skip and leaving after your hearts run out warn you first. Replays and daily puzzles don't count. Tap the flame to see what it means.
+- **New lives.** When you run out of hearts, watch an ad (once per try on Easy and Medium, twice on harder levels) or use 10 points. You carry on from the same board with one heart, and the win streak goes on. A level finished that way earns 1 star.
+- **Points.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. You can hold up to 20, enough for two lives.
+- **No forced ads.** The only ad is the one you choose to watch for a new life. The rest of the game works offline.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
 - **Four themes:** Night, Light, Ocean and Colour-blind. The button at the top of the home screen changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page.
 - **Skip a level** you're stuck on, from the ⚙ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
 - **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
-- **Home menu (⚙)** with Sound and Vibration switches, the privacy policy and the version. Back on the home screen closes the app.
-- **In-game menu (⚙),** also with the privacy policy and the version:
+- **Home menu (⚙)** with Sound and Vibration switches, How to play, the privacy policy and the version. Back on the home screen closes the app.
+- **In-game menu (⚙),** also with How to play, the privacy policy and the version:
   - **Mute / Unmute** turns all sound effects off or on. The label shows the action you can take. The setting is saved.
   - **Vibration: On / Off** turns vibration off or on. The setting is saved.
-  - **Pause** shows a pause screen with Resume and Exit.
+  - **Pause** shows a pause screen with Resume and Main menu, like the button below the board.
   - **Skip** unlocks the next level without clearing this one.
-  - **Main menu** leaves the level and returns to the home screen.
-  - **Exit** closes the app. The level is saved and comes back paused next time.
+  - **Main menu** returns to the home screen and keeps the level, with its time and hearts. From a daily puzzle it goes to the calendar.
 - **Auto-pause** when the app goes into the background.
 - **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow flies off (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
 - **Polish:** tiles pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and vibration for a wrong move or a cleared level.
@@ -134,16 +136,16 @@ Later levels of a tier are harder than earlier ones.
 
 | | |
 |---|---|
-| Language | Kotlin 2.0.21 |
+| Language | Kotlin 2.3.0 |
 | UI | One custom `View` drawn on a `Canvas`. No XML layouts, Compose or game engine. |
 | Audio | `SoundPool` playing WAV files generated at runtime |
 | Storage | `SharedPreferences` |
-| Dependencies | **None.** Only the Android framework and the Kotlin stdlib. |
+| Dependencies | Google Mobile Ads and its consent form, only for the optional ad. The game itself only uses the Android framework and the Kotlin stdlib. |
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 36 (Android 16) |
 | Build | Gradle 8.11.1, Android Gradle Plugin 8.10.1 |
-| Tests | JUnit 4: level generator, daily puzzle, zoom, theme contrast, saved games and timer (`app/src/test`) |
-| APK size | ~270 KB |
+| Tests | JUnit 4: level generator, daily puzzle, zoom, theme contrast, win streak, saved games and timer (`app/src/test`) |
+| APK size | ~2.8 MB, mostly the ad library |
 
 ## Project structure
 
@@ -158,31 +160,33 @@ app/src/main/
 │   ├── Daily.kt          # Puzzle of the day, cleared dates and streaks
 │   ├── Theme.kt          # Colour themes
 │   ├── InfoDialog.kt     # How to play and privacy policy pages
+│   ├── LifeAd.kt         # The optional AdMob ad for a new life
 │   ├── SavedGame.kt      # Stores and restores a level in progress
+│   ├── WinStreak.kt      # New levels cleared in a row
 │   ├── GameAccessibility.kt  # Describes the canvas to TalkBack
 │   ├── BackHandler.kt    # Back button on Android 13+
 │   ├── Haptics.kt        # Vibration patterns + on/off state
 │   ├── GameClock.kt      # Level timer and time formatting
 │   └── Sfx.kt            # Synthesized sound effects + mute state
 └── res/                  # Theme, colors, launcher icon (adaptive, PNG per density)
-app/src/test/.../LevelGeneratorTest.kt  # Solvability, determinism, difficulty-curve tests
+app/src/test/             # Unit tests
 docs/icon-512.png         # 512×512 icon (store listing / README)
 docs/icons/               # All four icon designs
 docs/screenshots/         # README images
-releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>.apk (FlyArrow before 3.4.0)
+releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>.apk (FlyArrow before 3.4.0), and app bundles for Google Play
 ```
 
 ---
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v3.7.1.apk`](releases/Skedarrow.v3.7.1.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v3.8.0.apk`](releases/Skedarrow.v3.8.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v3.7.1.apk
+adb install releases/Skedarrow.v3.8.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -203,7 +207,7 @@ adb install releases/Skedarrow.v3.7.1.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v3.7.1.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v3.8.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -211,6 +215,17 @@ $env:JAVA_HOME = "C:\path\to\jdk-21"
 export JAVA_HOME=/path/to/jdk-21
 ./gradlew assembleRelease
 ```
+
+### Ads
+
+Without your own IDs, every build shows Google's test ads, which earn nothing. For real ads, create the app and a **rewarded** ad unit in [AdMob](https://admob.google.com) and put both IDs in `gradle.properties`:
+
+```
+admobAppId=ca-app-pub-...~...
+admobRewardedId=ca-app-pub-.../...
+```
+
+Only release builds use them. Debug builds always show test ads. Never tap real ads in your own app, because Google can close the account for it.
 
 ### Release signing
 
@@ -243,7 +258,7 @@ Google Play takes this `.aab` file. It can't be installed on a phone directly. A
 ```bash
 ./gradlew testDebugUnitTest      # Windows: .\gradlew.bat testDebugUnitTest
 ```
-The tests check that all 500 levels can be solved, that levels are the same every time, that tapping free arrows in a random order never gets stuck, that the order of the tiers follows the rules, that each tier is harder than the one before, and that saved games are restored correctly. They also print a difficulty table.
+The tests check that all 500 levels can be solved, that levels are the same every time, that tapping free arrows in a random order never gets stuck, that the order of the tiers follows the rules, that each tier is harder than the one before, that saved games are restored correctly, and that the win streak, points and ad limits follow the rules. They also print a difficulty table.
 
 `local.properties` (which holds your SDK path) is git-ignored. Android Studio creates it automatically. If you only use the command line, create it yourself:
 ```
@@ -254,17 +269,20 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.7.1` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `19` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.8.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `23` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Order of the tiers | `LevelPlan` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Fill, traps and candidates per tier | `LevelGenerator.spec()` in `Board.kt` | — |
+| Points per daily puzzle, price of a life, most points | `Daily.kt` | 1, 10, 20 |
+| Ads per try | `adLimit()` in `LifeAd.kt` | 1 on Easy and Medium, 2 on harder levels |
+| AdMob IDs | `gradle.properties` | empty, which shows test ads |
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_first` (install day, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level in progress), `daily_game_<day>` (daily puzzle in progress), `daily_open` (daily puzzle on screen when the app was left), `points`.
+Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_first` (install day, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level on screen when the app was left), `level_game_<level>` (level left for the main menu), `daily_game_<day>` (daily puzzle in progress), `daily_open` (daily puzzle on screen when the app was left), `points`, `win_streak`, `win_best`.
 
 ---
 
@@ -291,6 +309,18 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.8.0 (2026-12-23)
+- **Win streak:** clear new levels in a row, with any number of hearts left. It's on the home screen and during levels, and your best one is above the level list.
+- **Watch an ad for a new life** when you run out of hearts, once per try on Easy and Medium and twice on harder levels. Points work as before. Both keep your win streak going.
+- Tap the flame to see what the win streak means. The message closes by itself after 3 seconds.
+- **Pause button** below the board, between Hint and Restart.
+- You can hold up to 20 points. At 20 the display says "Full", and daily puzzles add no more until you use some.
+- The game warns you before a restart, a skip or leaving after your hearts run out ends your streak.
+- **The back button pauses the level.** On the home screen it closes the game.
+- **Main menu replaces Exit** in the Paused popup and the in-game menu. The level is kept, and the home screen and level list let you continue it.
+- The privacy policy explains the ads and the data Google collects for them.
+- Built with Kotlin 2.3.0. The app is about 2.8 MB, up from 0.3 MB, because of Google's ad library.
 
 ### 3.7.1 (2026-12-23)
 - **Clearer privacy policy,** in numbered sections, in the app and in [PRIVACY.md](PRIVACY.md).

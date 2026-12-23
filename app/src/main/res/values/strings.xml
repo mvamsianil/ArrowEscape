@@ -15,42 +15,55 @@
         <item>This shows its path before you tap. It never costs a heart.</item>
         <item>Hints</item>
         <item>A hint shows an arrow that is safe to tap. You get 3 per level, or 1 on Extreme.</item>
+        <item>Pause</item>
+        <item>Tap Pause below the board, or press back, to stop the timer. The arrows are hidden until you resume.</item>
         <item>Stars</item>
         <item>3 for no mistakes, 2 for one mistake and 1 for two.</item>
         <item>Big boards</item>
         <item>Pinch or tap the magnifier to zoom, then drag to move around.</item>
+        <item>Leaving a level</item>
+        <item>Main menu keeps the level you are in. Its button on the home screen then says Continue.</item>
         <item>Skipping a level</item>
         <item>Stuck? Skip the level from the menu. You can have 3 skipped levels at a time.</item>
         <item>Daily puzzle</item>
         <item>There is a new one every day, with no timer. Missed days stay open, back to the day you installed the game.</item>
-        <item>Points and new lives</item>
-        <item>Each daily puzzle gives 1 point the first time you clear it. When you run out of hearts, 10 points buy a new life. A level finished that way earns 1 star.</item>
+        <item>Win streak</item>
+        <item>Each new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Replays and daily puzzles don\'t count. Tap the flame to see your streak.</item>
+        <item>New lives</item>
+        <item>Out of hearts? Watch an ad or use 10 points. You carry on from the same board with 1 heart, and your win streak goes on. A level finished that way earns 1 star. You can watch 1 ad per try on Easy and Medium, and 2 on harder levels.</item>
+        <item>Points</item>
+        <item>Each daily puzzle gives 1 point the first time you clear it. You can hold up to 20, so use some for a new life to earn more.</item>
     </string-array>
 
     <!-- Keep this in step with PRIVACY.md. -->
     <string name="privacy_title">Privacy Policy</string>
     <string name="privacy_subtitle">Skedarrow  \u00B7  Last updated 23 December 2026</string>
-    <string name="privacy_summary">Skedarrow does not collect, share or sell any personal data. It has no accounts, ads, purchases or tracking, and no internet access.</string>
+    <string name="privacy_summary">Skedarrow needs no account and doesn\'t ask for your name or contact details. It shows an ad only when you choose to watch one for a new life. Google provides these ads and collects some data to show them.</string>
+    <string name="ad_choices">Change my ad choices</string>
     <string-array name="privacy_sections">
         <item>1. About this policy</item>
         <item>This policy explains how the Android game Skedarrow (com.skedarrow.game) handles your information. The game is developed by Vamsi (\"the developer\").</item>
-        <item>2. Information we collect</item>
-        <item>None. The game does not ask for or send your name, contact details, location, device identifiers or how you use it. It contains no advertising, analytics or other third-party code.</item>
-        <item>3. Data stored on your device</item>
-        <item>Your levels, stars, times, points, daily streak and settings are saved on your device so you can carry on where you left off. The developer cannot see them.</item>
-        <item>4. Android backup</item>
-        <item>If backup is turned on in Android, Google may keep a copy of this data in your Google account, or move it to your new phone. You can manage this in your Google and Android settings.</item>
-        <item>5. Permissions</item>
-        <item>The game uses one permission, vibration, for feedback while you play. You can turn vibration off in the game menu.</item>
-        <item>6. Google Play</item>
+        <item>2. Data stored on your device</item>
+        <item>Your levels, stars, times, points, streaks and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.</item>
+        <item>3. Ads</item>
+        <item>When you run out of hearts, you can choose to watch an ad for a new life. The ads come from Google AdMob. To have one ready, the game requests it from Google when you are down to your last heart. You can always play without watching ads.</item>
+        <item>4. Data collected by Google for ads</item>
+        <item>Google\'s ad software may collect and share your IP address, which can show your approximate location, device identifiers such as the advertising ID, how you interact with the app and its ads, and diagnostic information such as crash logs. It is used for advertising, analytics and fraud prevention. The data is encrypted while it is sent. See how Google uses it: https://policies.google.com/technologies/partner-sites</item>
+        <item>5. Your ad choices</item>
+        <item>Where the law requires it, the game asks for your consent before it requests ads. You can change your answer at the bottom of this page in the app. On any device you can also reset or delete your advertising ID in Android settings.</item>
+        <item>6. Android backup</item>
+        <item>If backup is turned on in Android, Google may keep a copy of your game data in your Google account, or move it to your new phone. You can manage this in your Google and Android settings.</item>
+        <item>7. Permissions</item>
+        <item>The game uses vibration for feedback while you play, which you can turn off in the game menu. It uses internet access and the advertising ID only for ads and your ad choices.</item>
+        <item>8. Google Play</item>
         <item>If you install the game from Google Play, Google handles data about the download and how the app performs under its own privacy policy. It may give the developer reports, such as install numbers and crash reports.</item>
-        <item>7. Children</item>
-        <item>The game does not collect data from anyone, including children.</item>
-        <item>8. Deleting your data</item>
-        <item>To delete everything the game has saved, clear the app\'s storage in Android settings or uninstall the app. Backup copies are deleted in your Google account settings.</item>
-        <item>9. Changes to this policy</item>
+        <item>9. Children</item>
+        <item>The game is not directed at children under 13.</item>
+        <item>10. Deleting your data</item>
+        <item>To delete everything the game has saved, clear the app\'s storage in Android settings or uninstall the app. Backup copies are deleted in your Google account settings. For data held by Google, use your Google account and advertising settings.</item>
+        <item>11. Changes to this policy</item>
         <item>If this policy changes, the new version will be published with a new date, in the app and on its privacy policy page.</item>
-        <item>10. Contact</item>
+        <item>12. Contact</item>
         <item>For any question about this policy, write to mvamsianil@gmail.com. Your address and message are only used to reply to you.</item>
     </string-array>
 </resources>

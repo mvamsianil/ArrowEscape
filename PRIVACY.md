@@ -5,44 +5,52 @@
 **Developer:** Vamsi  
 **Contact:** [mvamsianil@gmail.com](mailto:mvamsianil@gmail.com)
 
-> **Skedarrow does not collect, share or sell any personal data. It has no accounts, ads, purchases or tracking, and no internet access.**
+> **Skedarrow needs no account and doesn't ask for your name or contact details. It shows an ad only when you choose to watch one for a new life. Google provides these ads and collects some data to show them.**
 
 ## 1. About this policy
 
 This policy explains how the Android game Skedarrow (`com.skedarrow.game`) handles your information. The game is developed by Vamsi ("the developer").
 
-## 2. Information we collect
+## 2. Data stored on your device
 
-None. The game does not ask for or send your name, contact details, location, device identifiers or how you use it. It contains no advertising, analytics or other third-party code.
+Your levels, stars, times, points, streaks and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.
 
-## 3. Data stored on your device
+## 3. Ads
 
-Your levels, stars, times, points, daily streak and settings are saved on your device so you can carry on where you left off. The developer cannot see them.
+When you run out of hearts, you can choose to watch an ad for a new life. The ads come from Google AdMob. To have one ready, the game requests it from Google when you are down to your last heart. You can always play without watching ads.
 
-## 4. Android backup
+## 4. Data collected by Google for ads
 
-If backup is turned on in Android, Google may keep a copy of this data in your Google account, or move it to your new phone. You can manage this in your Google and Android settings.
+Google's ad software may collect and share your IP address, which can show your approximate location, device identifiers such as the advertising ID, how you interact with the app and its ads, and diagnostic information such as crash logs. It is used for advertising, analytics and fraud prevention. The data is encrypted while it is sent. See [how Google uses it](https://policies.google.com/technologies/partner-sites).
 
-## 5. Permissions
+## 5. Your ad choices
 
-The game uses one permission, vibration, for feedback while you play. You can turn vibration off in the game menu.
+Where the law requires it, the game asks for your consent before it requests ads. You can change your answer at the bottom of the privacy policy in the app. On any device you can also reset or delete your advertising ID in Android settings.
 
-## 6. Google Play
+## 6. Android backup
+
+If backup is turned on in Android, Google may keep a copy of your game data in your Google account, or move it to your new phone. You can manage this in your Google and Android settings.
+
+## 7. Permissions
+
+The game uses vibration for feedback while you play, which you can turn off in the game menu. It uses internet access and the advertising ID only for ads and your ad choices.
+
+## 8. Google Play
 
 If you install the game from Google Play, Google handles data about the download and how the app performs under its own [privacy policy](https://policies.google.com/privacy). It may give the developer reports, such as install numbers and crash reports.
 
-## 7. Children
+## 9. Children
 
-The game does not collect data from anyone, including children.
+The game is not directed at children under 13.
 
-## 8. Deleting your data
+## 10. Deleting your data
 
-To delete everything the game has saved, clear the app's storage in Android settings or uninstall the app. Backup copies are deleted in your Google account settings.
+To delete everything the game has saved, clear the app's storage in Android settings or uninstall the app. Backup copies are deleted in your Google account settings. For data held by Google, use your Google account and advertising settings.
 
-## 9. Changes to this policy
+## 11. Changes to this policy
 
 If this policy changes, the new version will be published with a new date, in the app and on its privacy policy page.
 
-## 10. Contact
+## 12. Contact
 
 For any question about this policy, write to [mvamsianil@gmail.com](mailto:mvamsianil@gmail.com). Your address and message are only used to reply to you.
