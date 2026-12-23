@@ -2,15 +2,32 @@ package com.skedarrow.game
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.random.Random
 
 /**
- * The puzzle of the day. Its board only depends on the date, so everyone gets the same one without
- * a server. In places that take a level number, a daily puzzle is minus its day (days since 1970).
+ * The puzzle of the day: one of the 500 levels, picked by the date alone, so everyone gets the same
+ * one without a server. In places that take a level number, a daily puzzle is minus its day (days
+ * since 1970).
  */
 object Daily {
+    /** No puzzles before this day, even if the phone's clock was wrong when the game was installed. */
+    val EARLIEST: Long = LocalDate.of(2026, 12, 1).toEpochDay()
+
     private val dateFormat = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+    private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+
+    /** Starts the week easy and builds up to Extreme on Sunday. Monday first. */
+    private val week = listOf(
+        Tier.EASY, Tier.MEDIUM, Tier.MEDIUM, Tier.HARD, Tier.HARD, Tier.SUPER_HARD, Tier.EXTREME
+    )
+
+    /** The levels of each tier in the order the daily puzzle uses them. Changing it changes every date. */
+    private val order: Map<Tier, List<Int>> = week.distinct().associateWith { tier ->
+        (1..LevelGenerator.TOTAL_LEVELS).filter { LevelPlan.tier(it) == tier }.shuffled(Random(20_261_223 + tier.ordinal))
+    }
 
     fun today(): Long = LocalDate.now().toEpochDay()
 
@@ -18,33 +35,72 @@ object Daily {
 
     fun day(level: Int): Long = -level.toLong()
 
-    /** Starts the week easy and gets harder towards the weekend. */
-    fun tier(day: Long): Tier = when (LocalDate.ofEpochDay(day).dayOfWeek!!) {
-        DayOfWeek.MONDAY -> Tier.EASY
-        DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY -> Tier.MEDIUM
-        DayOfWeek.THURSDAY, DayOfWeek.FRIDAY -> Tier.HARD
-        DayOfWeek.SATURDAY, DayOfWeek.SUNDAY -> Tier.SUPER_HARD
+    fun tier(day: Long): Tier = week[weekday(day)]
+
+    /**
+     * Which of the 500 levels is the puzzle of [day]. Each tier goes through all its levels before
+     * starting again, so a puzzle only comes back after 50 weeks or more.
+     */
+    fun puzzle(day: Long): Int {
+        val tier = tier(day)
+        val weeks = Math.floorDiv(day - weekday(day), 7L)
+        val perWeek = week.count { it == tier }
+        val levels = order.getValue(tier)
+        return levels[Math.floorMod(weeks * perWeek + weekday(day) - week.indexOf(tier), levels.size.toLong()).toInt()]
     }
+
+    /**
+     * The first day that can be played: the day the game was installed. [stored] is the value kept from
+     * before, if any. It wins if it's earlier, so a reinstall with restored progress keeps its calendar.
+     */
+    fun firstDay(stored: Long?, installed: Long, today: Long): Long =
+        minOf(stored ?: installed, installed, today).coerceAtLeast(EARLIEST)
+
+    /** 0 for Monday to 6 for Sunday. */
+    fun weekday(day: Long): Int = LocalDate.ofEpochDay(day).dayOfWeek.value - DayOfWeek.MONDAY.value
+
+    fun month(day: Long): YearMonth = YearMonth.from(LocalDate.ofEpochDay(day))
+
+    fun days(month: YearMonth): LongRange = month.atDay(1).toEpochDay()..month.atEndOfMonth().toEpochDay()
+
+    fun dayOfMonth(day: Long): Int = LocalDate.ofEpochDay(day).dayOfMonth
 
     /** For example "22 Dec". */
     fun date(day: Long): String = LocalDate.ofEpochDay(day).format(dateFormat)
+
+    /** For example "December 2026". */
+    fun monthName(month: YearMonth): String = month.format(monthFormat)
 }
 
-/** Daily puzzles cleared on consecutive days. [last] is the day of the newest one, or 0. */
-data class Streak(val last: Long, val count: Int) {
+/**
+ * The daily puzzles cleared so far. Each day has its best stars, 1 to 3. They're negative if it was
+ * cleared too late for the streak.
+ */
+class DailyLog(entries: Map<Long, Int> = emptyMap()) {
+    private val entries = HashMap(entries)
 
-    /** The streak to show on [today]. It ends once a whole day has been missed. */
-    fun current(today: Long): Int = if (last >= today - 1) count else 0
+    val count get() = entries.size
 
-    fun done(today: Long): Boolean = last >= today
+    /** Best stars of [day], or 0 if it hasn't been cleared. */
+    fun stars(day: Long): Int = Math.abs(entries[day] ?: 0)
+
+    fun done(day: Long): Boolean = day in entries
 
     /**
-     * After clearing the puzzle of [day] on [today]. Replays don't count, and neither do puzzles older
-     * than yesterday's, which can still be open. Yesterday's counts so playing past midnight is fine.
+     * Records that the puzzle of [day] was cleared on [today] and returns the entry to store. It counts
+     * for the streak until the end of the next day, so playing past midnight is fine. After that it's
+     * only marked as cleared.
      */
-    fun cleared(day: Long, today: Long): Streak = when {
-        day <= last || day < today - 1 -> this
-        day == last + 1 -> Streak(day, count + 1)
-        else -> Streak(day, 1)
+    fun cleared(day: Long, stars: Int, today: Long): Int {
+        val onTime = (entries[day] ?: 0) > 0 || day >= today - 1
+        val best = maxOf(stars, stars(day))
+        return (if (onTime) best else -best).also { entries[day] = it }
+    }
+
+    /** Days in a row cleared in time, up to [today]. Today's puzzle may still be open. */
+    fun streak(today: Long): Int {
+        fun counts(day: Long) = (entries[day] ?: 0) > 0
+        val last = if (counts(today)) today else today - 1
+        return generateSequence(last) { it - 1 }.takeWhile(::counts).count()
     }
 }

@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.4.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.5.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.4.0** · [Download the APK](releases/Skedarrow.v3.4.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.5.0** · [Download the APK](releases/Skedarrow.v3.5.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -24,12 +24,12 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | Arrow flies off | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
-| A burst as the arrow leaves | Mute / Vibration / Pause / Skip / Main menu / Exit | Resume or exit | Stars depend on your mistakes |
+| A burst as the arrow leaves | Mute / Vibration / Pause / Skip / Main menu / Exit / Privacy policy | Resume or exit | Stars depend on your mistakes |
 
 | All levels | Daily puzzle | Zoomed in | Extreme level (level 500) |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/09-levels.png" width="180"> | <img src="docs/screenshots/11-daily.png" width="180"> | <img src="docs/screenshots/10-zoom.png" width="180"> | <img src="docs/screenshots/08-hard-level.png" width="180"> |
-| Stars and difficulty of every level | Clear one a day to keep your streak | Pinch or tap the magnifier | 171 arrows, one safe first move and one life |
+| Stars and difficulty of every level | Cleared dates, and any you missed | Pinch or tap the magnifier | 171 arrows, one safe first move and one life |
 
 | Hold to see the path (Light theme) | Ocean theme | Colour-blind theme |
 |:---:|:---:|:---:|
@@ -62,14 +62,14 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
-- **Daily puzzle and streak.** A new board every day, the same for everyone and generated on the device, so it works offline. Mondays are Easy and weekends are Super Hard. Clear it on consecutive days to build a streak.
+- **Daily puzzle, calendar and streak.** Each date has one of the 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
 - **Four themes:** Night, Light, Ocean and Colour-blind. The button at the top of the home screen changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page.
-- **Skip a level** you're stuck on, from the ☰ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
+- **Skip a level** you're stuck on, from the ⚙ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
 - **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
-- **Home menu (☰)** with Sound and Vibration switches. Back on the home screen closes the app.
-- **In-game menu (☰):**
+- **Home menu (⚙)** with Sound and Vibration switches, the privacy policy and the version. Back on the home screen closes the app.
+- **In-game menu (⚙),** also with the privacy policy and the version:
   - **Mute / Unmute** turns all sound effects off or on. The label shows the action you can take. The setting is saved.
   - **Vibration: On / Off** turns vibration off or on. The setting is saved.
   - **Pause** shows a pause screen with Resume and Exit.
@@ -148,7 +148,7 @@ app/src/main/
 │   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
 │   ├── BoardCamera.kt    # Fits, zooms and moves the board
-│   ├── Daily.kt          # Puzzle of the day and streaks
+│   ├── Daily.kt          # Puzzle of the day, cleared dates and streaks
 │   ├── Theme.kt          # Colour themes
 │   ├── SavedGame.kt      # Stores and restores a level in progress
 │   ├── GameAccessibility.kt  # Describes the canvas to TalkBack
@@ -168,13 +168,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v3.4.0.apk`](releases/Skedarrow.v3.4.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v3.5.0.apk`](releases/Skedarrow.v3.5.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v3.4.0.apk
+adb install releases/Skedarrow.v3.5.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -195,7 +195,7 @@ adb install releases/Skedarrow.v3.4.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v3.4.0.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v3.5.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -246,8 +246,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.4.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `18` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.5.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `19` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -256,7 +256,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
+Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_first` (install day, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level in progress).
 
 ---
 
@@ -283,6 +283,14 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.5.0 (2026-12-23)
+- **Daily puzzle calendar:** see which dates you've cleared and how many stars you got.
+- **Play the ones you missed,** back to the day you installed the game. They're marked as cleared, but only today's and yesterday's puzzles count for the streak.
+- **Daily puzzles now come from the 500 levels.** Each date has its own, and none comes back for at least 50 weeks.
+- **Sundays are now Extreme** instead of Super Hard.
+- **The menu has a gear icon,** and the privacy policy and version moved into it, on the home screen and during a level.
+- Simpler home screen, without the two lines of instructions.
 
 ### 3.4.0 (2026-12-23)
 - **The game is now called Skedarrow.** Google Play already has a very similar puzzle called Arrow Fly.
