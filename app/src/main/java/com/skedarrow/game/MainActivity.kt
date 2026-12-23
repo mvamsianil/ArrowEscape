@@ -2,7 +2,6 @@ package com.skedarrow.game
 
 import android.app.Activity
 import android.app.ActivityManager
-import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -17,8 +16,12 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         game = GameView(this)
         game.onExit = ::exit
-        game.onHelp = { showText(R.string.help_title, R.string.help_text) }
-        game.onPrivacy = { showText(R.string.privacy_title, R.string.privacy_text) }
+        game.onHelp = {
+            showInfo(R.string.help_title, R.string.help_subtitle, R.string.help_summary, R.array.help_sections)
+        }
+        game.onPrivacy = {
+            showInfo(R.string.privacy_title, R.string.privacy_subtitle, R.string.privacy_summary, R.array.privacy_sections)
+        }
         setContentView(game)
         hideSystemBars()
         if (Build.VERSION.SDK_INT >= 33) {
@@ -31,12 +34,10 @@ class MainActivity : Activity() {
         getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
     }
 
-    private fun showText(title: Int, message: Int) {
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle(title)
-            .setMessage(getText(message)) // keeps the bold parts
-            .setPositiveButton(R.string.close, null)
-            .show()
+    private fun showInfo(title: Int, subtitle: Int, summary: Int, sections: Int) {
+        InfoDialog(
+            this, game.theme, getString(title), getString(subtitle), getString(summary), resources.getStringArray(sections)
+        ).show()
     }
 
     override fun onPause() {

@@ -119,7 +119,8 @@ class GameView(context: Context) : View(context) {
 
     // ---- persistent progress ----
     private val prefs = context.getSharedPreferences("skedarrow", Context.MODE_PRIVATE)
-    private var theme = Theme.named(prefs.getString("theme", null))
+    var theme = Theme.named(prefs.getString("theme", null))
+        private set
     private var unlocked = prefs.getInt("unlocked", 1).coerceIn(1, TOTAL)
     /** Best stars per level, 0 if it hasn't been cleared. Index 0 is unused. */
     private val stars = IntArray(TOTAL + 1) { prefs.getInt("stars_$it", 0) }

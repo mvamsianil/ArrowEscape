@@ -2,7 +2,7 @@
 
 What's done and what's left before Skedarrow can be published on Google Play.
 
-**App ID:** `com.skedarrow.game` · **Current version:** 3.7.0 · **Last checked:** 2026-12-23
+**App ID:** `com.skedarrow.game` · **Current version:** 3.7.1 · **Last checked:** 2026-12-23
 
 - `[x]` done, `[ ]` to do
 - **You** = only the account owner can do it. **Dev** = work in this project.
@@ -13,7 +13,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 | Area | Status |
 |---|---|
 | Game and quality | Done |
-| Signing | Done, but **the key needs a backup** |
+| Signing | Done, key backed up |
 | Android 16 update and AAB | Done |
 | Privacy policy | Done, the link has to be entered in Play Console |
 | Store listing | Text and images done, the trademark check is left |
@@ -40,7 +40,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 - [x] **Dev** Target Android 16 (API 36). Google Play has required it for new apps [since 31 August 2026][target]
 - [x] **Dev** Update the build tools as needed for API 36, and install the Android 16 SDK platform
 - [x] **Dev** Test again with the Android 16 rules: back button, full screen, large screens (on an Android 17 emulator)
-- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.7.0-release.aab`
+- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.7.1-release.aab`
 - [x] Version code goes up with every release
 - [x] Release build is minified and not debuggable
 
@@ -50,7 +50,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 - [x] Key kept outside the project and ignored by Git
 - [x] Release APK signed with it
 - [x] **Dev** Make a backup copy of the key: `FlyArrow-key-backup.zip` in your user folder
-- [ ] **You** Move that copy off this computer, somewhere private. It contains the password. **Do this first**
+- [x] **You** Move that copy off this computer, somewhere private. It contains the password
 - [ ] **You** Choose the app signing key in Play Console [before the app reaches open testing or production][signing]:
 
 | Option | Good | Bad |
@@ -127,7 +127,7 @@ Suggested answers for the app as it is now. Check them again if you add ads, pur
 
 ## Suggested order
 
-1. Move the key backup off this computer.
+1. ~~Move the key backup off this computer.~~ Done on 2026-12-23.
 2. Open the Play Console account and start finding testers, as both take time.
 3. ~~Update to Android 16, add the privacy policy and build the AAB.~~ Done in 3.2.0.
 4. ~~Prepare the store listing.~~ Done in 3.2.0.

@@ -1,9 +1,56 @@
 <resources>
     <string name="app_name">Skedarrow</string>
     <string name="close">Close</string>
+
+    <!-- Headings and their texts in turn. -->
     <string name="help_title">How to play</string>
-    <string name="help_text">Clear the board by sending every arrow off it.\n\n\u2022 <b>Tap an arrow</b> and it flies the way it points, if nothing is in its way.\n\n\u2022 <b>Blocked?</b> If another arrow is in its way, you lose a heart. You have 3 hearts, or 1 on Extreme levels.\n\n\u2022 <b>Hold an arrow</b> to see its path first. This never costs a heart.\n\n\u2022 <b>Hint</b> shows an arrow that is safe to tap. You get 3 per level, or 1 on Extreme.\n\n\u2022 <b>Stars:</b> 3 for no mistakes, 2 for one mistake and 1 for two.\n\n\u2022 <b>Big boards:</b> pinch or tap the magnifier to zoom, then drag to move around.\n\n\u2022 <b>Stuck?</b> Skip the level from the menu. You can have 3 skipped levels at a time.\n\n\u2022 <b>Daily puzzle:</b> a new one every day, with no timer. Missed days stay open, back to the day you installed the game.\n\n\u2022 <b>Points:</b> each daily puzzle gives 1 point the first time you clear it. When you run out of hearts, 10 points buy a new life. A level finished that way earns 1 star.</string>
+    <string name="help_subtitle">Skedarrow</string>
+    <string name="help_summary">Clear the board by sending every arrow off it.</string>
+    <string-array name="help_sections">
+        <item>Tap an arrow</item>
+        <item>It flies the way it points, if nothing is in its way.</item>
+        <item>Hearts</item>
+        <item>If another arrow is in the way, you lose a heart. You have 3 hearts, or 1 on Extreme levels.</item>
+        <item>Hold an arrow</item>
+        <item>This shows its path before you tap. It never costs a heart.</item>
+        <item>Hints</item>
+        <item>A hint shows an arrow that is safe to tap. You get 3 per level, or 1 on Extreme.</item>
+        <item>Stars</item>
+        <item>3 for no mistakes, 2 for one mistake and 1 for two.</item>
+        <item>Big boards</item>
+        <item>Pinch or tap the magnifier to zoom, then drag to move around.</item>
+        <item>Skipping a level</item>
+        <item>Stuck? Skip the level from the menu. You can have 3 skipped levels at a time.</item>
+        <item>Daily puzzle</item>
+        <item>There is a new one every day, with no timer. Missed days stay open, back to the day you installed the game.</item>
+        <item>Points and new lives</item>
+        <item>Each daily puzzle gives 1 point the first time you clear it. When you run out of hearts, 10 points buy a new life. A level finished that way earns 1 star.</item>
+    </string-array>
+
     <!-- Keep this in step with PRIVACY.md. -->
-    <string name="privacy_title">Privacy policy</string>
-    <string name="privacy_text">Skedarrow does not collect, share or sell any personal data.\n\n\u2022 There are no accounts, ads, purchases or tracking, and the app has no internet access.\n\n\u2022 Your levels, stars, times, points, streak and settings are stored only on your device. If backup is turned on in Android, your Google account may keep a copy. The developer can\'t see it.\n\n\u2022 The only permission is vibration.\n\n\u2022 To delete your data, clear the app\'s storage in Android settings or uninstall it.\n\nQuestions: Vamsi, mvamsianil@gmail.com\n\nLast updated 23 December 2026</string>
+    <string name="privacy_title">Privacy Policy</string>
+    <string name="privacy_subtitle">Skedarrow  \u00B7  Last updated 23 December 2026</string>
+    <string name="privacy_summary">Skedarrow does not collect, share or sell any personal data. It has no accounts, ads, purchases or tracking, and no internet access.</string>
+    <string-array name="privacy_sections">
+        <item>1. About this policy</item>
+        <item>This policy explains how the Android game Skedarrow (com.skedarrow.game) handles your information. The game is developed by Vamsi (\"the developer\").</item>
+        <item>2. Information we collect</item>
+        <item>None. The game does not ask for or send your name, contact details, location, device identifiers or how you use it. It contains no advertising, analytics or other third-party code.</item>
+        <item>3. Data stored on your device</item>
+        <item>Your levels, stars, times, points, daily streak and settings are saved on your device so you can carry on where you left off. The developer cannot see them.</item>
+        <item>4. Android backup</item>
+        <item>If backup is turned on in Android, Google may keep a copy of this data in your Google account, or move it to your new phone. You can manage this in your Google and Android settings.</item>
+        <item>5. Permissions</item>
+        <item>The game uses one permission, vibration, for feedback while you play. You can turn vibration off in the game menu.</item>
+        <item>6. Google Play</item>
+        <item>If you install the game from Google Play, Google handles data about the download and how the app performs under its own privacy policy. It may give the developer reports, such as install numbers and crash reports.</item>
+        <item>7. Children</item>
+        <item>The game does not collect data from anyone, including children.</item>
+        <item>8. Deleting your data</item>
+        <item>To delete everything the game has saved, clear the app\'s storage in Android settings or uninstall the app. Backup copies are deleted in your Google account settings.</item>
+        <item>9. Changes to this policy</item>
+        <item>If this policy changes, the new version will be published with a new date, in the app and on its privacy policy page.</item>
+        <item>10. Contact</item>
+        <item>For any question about this policy, write to mvamsianil@gmail.com. Your address and message are only used to reply to you.</item>
+    </string-array>
 </resources>

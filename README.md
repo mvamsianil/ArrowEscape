@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.7.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.7.1-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.7.0** · [Download the APK](releases/Skedarrow.v3.7.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.7.1** · [Download the APK](releases/Skedarrow.v3.7.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -36,10 +36,10 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | <img src="docs/screenshots/12-path.png" width="240"> | <img src="docs/screenshots/14-ocean.png" width="240"> | <img src="docs/screenshots/13-colour-blind.png" width="240"> |
 | Holding an arrow never costs a heart | Tap the button at the top of the home screen to change theme | Okabe-Ito tile colours |
 
-| How to play | New life |
-|:---:|:---:|
-| <img src="docs/screenshots/15-how-to-play.png" width="240"> | <img src="docs/screenshots/16-new-life.png" width="240"> |
-| In the ⚙ menu, on the home screen and during a level | 10 points let you carry on from the same board |
+| How to play | Privacy policy | New life |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/15-how-to-play.png" width="240"> | <img src="docs/screenshots/17-privacy-policy.png" width="240"> | <img src="docs/screenshots/16-new-life.png" width="240"> |
+| In the ⚙ menu, on the home screen and during a level | Also in the ⚙ menu, and in [PRIVACY.md](PRIVACY.md) | 10 points let you carry on from the same board |
 
 ---
 
@@ -157,6 +157,7 @@ app/src/main/
 │   ├── BoardCamera.kt    # Fits, zooms and moves the board
 │   ├── Daily.kt          # Puzzle of the day, cleared dates and streaks
 │   ├── Theme.kt          # Colour themes
+│   ├── InfoDialog.kt     # How to play and privacy policy pages
 │   ├── SavedGame.kt      # Stores and restores a level in progress
 │   ├── GameAccessibility.kt  # Describes the canvas to TalkBack
 │   ├── BackHandler.kt    # Back button on Android 13+
@@ -175,13 +176,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v3.7.0.apk`](releases/Skedarrow.v3.7.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v3.7.1.apk`](releases/Skedarrow.v3.7.1.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v3.7.0.apk
+adb install releases/Skedarrow.v3.7.1.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -202,7 +203,7 @@ adb install releases/Skedarrow.v3.7.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v3.7.0.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v3.7.1.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -253,7 +254,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.7.0` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.7.1` |
 | Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `19` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
@@ -290,6 +291,10 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.7.1 (2026-12-23)
+- **Clearer privacy policy,** in numbered sections, in the app and in [PRIVACY.md](PRIVACY.md).
+- **The privacy policy and How to play have a new page design** in the colours of your theme.
 
 ### 3.7.0 (2026-12-23)
 - **How to play** in both ⚙ menus: arrows, hearts, hints, stars, zoom, skips, the daily puzzle and points. The timer stops while you read it.
