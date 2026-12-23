@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.6.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.7.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.6.0** · [Download the APK](releases/Skedarrow.v3.6.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.7.0** · [Download the APK](releases/Skedarrow.v3.7.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -19,12 +19,12 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 | Main menu | Gameplay | Blocked move |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/01-menu.png" width="240"> | <img src="docs/screenshots/02-gameplay.png" width="240"> | <img src="docs/screenshots/03-blocked.png" width="240"> |
-| Level, stars, difficulty · developer credits | Each arrow flies the way it points | The blocker flashes red and you lose a heart |
+| Level, stars, points · daily puzzle | Level 1 shows new players a tip | The blocker flashes red and you lose a heart |
 
 | Arrow flies off | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
-| A burst as the arrow leaves | Mute / Vibration / Pause / Skip / Main menu / Exit / Privacy policy | Resume or exit | Stars depend on your mistakes |
+| A burst as the arrow leaves | Sound, pause, skip, exit, help and privacy policy | Resume or exit | Stars depend on your mistakes |
 
 | All levels | Daily puzzle | Zoomed in | Extreme level (level 500) |
 |:---:|:---:|:---:|:---:|
@@ -35,6 +35,11 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/12-path.png" width="240"> | <img src="docs/screenshots/14-ocean.png" width="240"> | <img src="docs/screenshots/13-colour-blind.png" width="240"> |
 | Holding an arrow never costs a heart | Tap the button at the top of the home screen to change theme | Okabe-Ito tile colours |
+
+| How to play | New life |
+|:---:|:---:|
+| <img src="docs/screenshots/15-how-to-play.png" width="240"> | <img src="docs/screenshots/16-new-life.png" width="240"> |
+| In the ⚙ menu, on the home screen and during a level | 10 points let you carry on from the same board |
 
 ---
 
@@ -63,6 +68,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. Daily puzzles have no timer and no PB. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
 - **Daily puzzle, calendar and streak.** Each date has one of the 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
+- **Help for new players.** Level 1 shows a tip until you clear it, and **How to play** is in the ⚙ menu.
 - **Points and new lives.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. When you run out of hearts, 10 points buy a new life: you carry on from the same board with one heart, in daily puzzles and normal levels. A level finished that way earns 1 star.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
 - **Four themes:** Night, Light, Ocean and Colour-blind. The button at the top of the home screen changes them, and the choice is saved.
@@ -169,13 +175,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v3.6.0.apk`](releases/Skedarrow.v3.6.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v3.7.0.apk`](releases/Skedarrow.v3.7.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v3.6.0.apk
+adb install releases/Skedarrow.v3.7.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -196,7 +202,7 @@ adb install releases/Skedarrow.v3.6.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v3.6.0.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v3.7.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -247,7 +253,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.6.0` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.7.0` |
 | Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `19` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
@@ -284,6 +290,11 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.7.0 (2026-12-23)
+- **How to play** in both ⚙ menus: arrows, hearts, hints, stars, zoom, skips, the daily puzzle and points. The timer stops while you read it.
+- **A tip on level 1** for new players, until they clear it.
+- New screenshots here and for Google Play.
 
 ### 3.6.0 (2026-12-23)
 - **The daily puzzle always starts from the calendar,** and leaving a puzzle takes you back there.

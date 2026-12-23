@@ -89,10 +89,16 @@ class GameView(context: Context) : View(context) {
         const val TODAY_ID = 25
         const val LIFE_ID = 26
         const val POINTS_ID = 27
+        const val HELP_ID = 28
+        const val TIP_ID = 29
         /** Holding an arrow this long shows its path instead of tapping it. */
         const val HOLD_MS = 350L
         /** Height of the version line at the bottom of the menu. */
         const val VERSION_ROW_DP = 36f
+        /** Height of the tip for new players, between the board and the buttons. */
+        const val TIP_DP = 52f
+        const val TIP_1 = "Tap an arrow to send it off the board."
+        const val TIP_2 = "If another arrow is in its way, you lose a heart."
         const val ARROW_ID = 1000
         const val LEVEL_ID = 2000 // + level number
         const val DAY_ID = 3000 // + day of the month
@@ -146,6 +152,9 @@ class GameView(context: Context) : View(context) {
 
     /** Closes the app. */
     var onExit: (() -> Unit)? = null
+
+    /** Shows how to play. */
+    var onHelp: (() -> Unit)? = null
 
     /** Shows the privacy policy. */
     var onPrivacy: (() -> Unit)? = null
@@ -253,7 +262,7 @@ class GameView(context: Context) : View(context) {
     private val overlayMenuBtn = RectF()
     private val creditsRect = RectF()
     private val dropdown = RectF()
-    /** On the home screen the menu only has the first two items and the privacy policy. */
+    /** On the home screen the menu only has the first two items, the help and the privacy policy. */
     private val homeDropdown = RectF()
     private val muteItem = RectF()
     private val vibrationItem = RectF()
@@ -265,6 +274,10 @@ class GameView(context: Context) : View(context) {
     private val levelsBtn = RectF()
     private val dailyBtn = RectF()
     private val themeBtn = RectF()
+    private val helpItem = RectF()
+    private val homeHelpItem = RectF()
+    /** Where new players see how to play, on level 1 until they clear it. */
+    private val tipRect = RectF()
     private val privacyItem = RectF()
     private val homePrivacyItem = RectF()
     private val prevPageBtn = RectF()
@@ -361,6 +374,8 @@ class GameView(context: Context) : View(context) {
         return if (fit < 1f) fit.coerceAtLeast(0.3f) else min(wDp / 480f, hDp / 900f).coerceIn(1f, 2f)
     }
 
+    private fun showsTip() = level == 1 && stars[1] == 0
+
     private fun doLayout() {
         val w = width.toFloat()
         val h = height.toFloat()
@@ -370,7 +385,9 @@ class GameView(context: Context) : View(context) {
         val btnH = dp(56f)
         val btnY = h - safeBottom - dp(28f) - btnH
         val areaTop = hudBottom
-        val areaBottom = btnY - dp(16f)
+        val tipHeight = if (showsTip()) dp(TIP_DP) else 0f
+        val areaBottom = btnY - dp(16f) - tipHeight
+        tipRect.set(dp(16f), areaBottom, w - dp(16f), areaBottom + tipHeight)
         // Big boards get slimmer margins, so their tiles stay easier to tap.
         val pad = if ((board?.cols ?: 0) >= 12) dp(4f) else dp(14f)
 
@@ -382,16 +399,18 @@ class GameView(context: Context) : View(context) {
         menuBtn.set(dp(16f), safeTop + dp(20f), dp(16f) + dp(48f), safeTop + dp(68f))
         val rowH = dp(54f)
         val ddTop = menuBtn.bottom + dp(10f)
-        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(230f), ddTop + rowH * 7 + dp(6f) + dp(VERSION_ROW_DP))
+        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(230f), ddTop + rowH * 8 + dp(6f) + dp(VERSION_ROW_DP))
         muteItem.set(dropdown.left, ddTop + dp(6f), dropdown.right, ddTop + dp(6f) + rowH)
         vibrationItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
-        homePrivacyItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
+        homeHelpItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
+        homePrivacyItem.set(dropdown.left, homeHelpItem.bottom, dropdown.right, homeHelpItem.bottom + rowH)
         homeDropdown.set(dropdown.left, ddTop, dropdown.right, homePrivacyItem.bottom + dp(VERSION_ROW_DP))
         pauseItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
         skipItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
         mainMenuItem.set(dropdown.left, skipItem.bottom, dropdown.right, skipItem.bottom + rowH)
         exitItem.set(dropdown.left, mainMenuItem.bottom, dropdown.right, mainMenuItem.bottom + rowH)
-        privacyItem.set(dropdown.left, exitItem.bottom, dropdown.right, exitItem.bottom + rowH)
+        helpItem.set(dropdown.left, exitItem.bottom, dropdown.right, exitItem.bottom + rowH)
+        privacyItem.set(dropdown.left, helpItem.bottom, dropdown.right, helpItem.bottom + rowH)
 
         val bw = min(dp(160f), (w - dp(56f)) / 2f)
         hintBtn.set(w / 2f - dp(8f) - bw, btnY, w / 2f - dp(8f), btnY + btnH)
@@ -1065,6 +1084,7 @@ class GameView(context: Context) : View(context) {
                     when {
                         muteItem.contains(x, y) -> toggleMute()
                         vibrationItem.contains(x, y) -> toggleVibration()
+                        homeHelpItem.contains(x, y) -> { sfx.click(); onHelp?.invoke() }
                         homePrivacyItem.contains(x, y) -> { sfx.click(); onPrivacy?.invoke() }
                     }
                 }
@@ -1134,6 +1154,7 @@ class GameView(context: Context) : View(context) {
                         mainMenuItem.contains(x, y) -> { sfx.click(); leaveLevel() }
                         exitItem.contains(x, y) -> { sfx.click(); ask(Confirm.EXIT) }
                         // Paused, so the timer doesn't run while reading.
+                        helpItem.contains(x, y) -> { sfx.click(); paused = true; onHelp?.invoke() }
                         privacyItem.contains(x, y) -> { sfx.click(); paused = true; onPrivacy?.invoke() }
                     }
                 }
@@ -1252,6 +1273,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(CLOSE_MENU_ID, "Close menu", menuBtn)
             items += A11yItem(MUTE_ID, if (sfx.muted) "Turn sound on" else "Turn sound off", muteItem)
             items += A11yItem(VIBRATION_ID, if (haptics.enabled) "Turn vibration off" else "Turn vibration on", vibrationItem)
+            items += A11yItem(HELP_ID, "How to play", homeHelpItem)
             items += A11yItem(PRIVACY_ID, "Privacy policy", homePrivacyItem)
             items += versionItem(homeDropdown)
             return items
@@ -1378,6 +1400,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(SKIP_ID, "Skip level, ${skipsLeft()} left", skipItem, enabled = canSkip())
             items += A11yItem(MAIN_MENU_ID, mainMenuLabel(), mainMenuItem)
             items += A11yItem(EXIT_ID, "Exit game", exitItem)
+            items += A11yItem(HELP_ID, "How to play", helpItem)
             items += A11yItem(PRIVACY_ID, "Privacy policy", privacyItem)
             items += versionItem(dropdown)
             return items
@@ -1388,6 +1411,7 @@ class GameView(context: Context) : View(context) {
             STATUS_ID, statusLabel(),
             RectF(menuBtn.right + dp(8f), menuBtn.top, w - dp(8f), menuBtn.bottom), clickable = false
         )
+        if (showsTip()) items += A11yItem(TIP_ID, "$TIP_1 $TIP_2", tipRect, clickable = false)
         if (showZoom()) items += A11yItem(ZOOM_ID, if (camera.zoom > 1f) "Show whole board" else "Zoom in", zoomBtn)
         board?.arrows()?.forEach { a ->
             val left = boardLeft + cell * a.x
@@ -1510,7 +1534,7 @@ class GameView(context: Context) : View(context) {
             drawDropdownPanel(c, homeDropdown)
             drawSoundItem(c, if (sfx.muted) "Sound: Off" else "Sound: On")
             drawVibrationItem(c)
-            drawPrivacyAndVersion(c, homePrivacyItem, homeDropdown)
+            drawLastItems(c, homeHelpItem, homePrivacyItem, homeDropdown)
         }
     }
 
@@ -1850,6 +1874,17 @@ class GameView(context: Context) : View(context) {
 
         if (showZoom()) drawZoomButton(c)
 
+        if (showsTip() && state == State.PLAYING) {
+            text.color = theme.text
+            text.textSize = dp(16f)
+            fitText(TIP_1, tipRect.width())
+            drawCentered(c, TIP_1, w / 2f, tipRect.top + dp(14f))
+            text.color = theme.muted
+            text.textSize = dp(14f)
+            fitText(TIP_2, tipRect.width())
+            drawCentered(c, TIP_2, w / 2f, tipRect.top + dp(37f))
+        }
+
         // Board panel with a dot at each cell. A zoomed board stays inside its area.
         val zoomed = camera.zoom > 1f
         if (zoomed) {
@@ -2062,15 +2097,23 @@ class GameView(context: Context) : View(context) {
             tmpPath.moveTo(cx + dp(5f), cy - dp(4f)); tmpPath.lineTo(cx + dp(9f), cy); tmpPath.lineTo(cx + dp(5f), cy + dp(4f))
             c.drawPath(tmpPath, stroke)
         }
-        drawPrivacyAndVersion(c, privacyItem, dropdown)
+        drawLastItems(c, helpItem, privacyItem, dropdown)
     }
 
     /** The last rows of both menus. */
-    private fun drawPrivacyAndVersion(c: Canvas, item: RectF, panel: RectF) {
+    private fun drawLastItems(c: Canvas, help: RectF, privacy: RectF, panel: RectF) {
         stroke.color = theme.dot
         stroke.strokeWidth = dp(1f)
-        c.drawLine(item.left + dp(16f), item.top, item.right - dp(16f), item.top, stroke)
-        drawMenuItem(c, item, "Privacy policy") { cx, cy ->
+        c.drawLine(help.left + dp(16f), help.top, help.right - dp(16f), help.top, stroke)
+        drawMenuItem(c, help, "How to play") { cx, cy ->
+            stroke.color = theme.text
+            stroke.strokeWidth = dp(2.2f)
+            c.drawCircle(cx, cy, dp(9.5f), stroke)
+            text.color = theme.text
+            text.textSize = dp(14f)
+            drawCentered(c, "?", cx, cy)
+        }
+        drawMenuItem(c, privacy, "Privacy policy") { cx, cy ->
             // A shield with a tick
             stroke.color = theme.text
             stroke.strokeWidth = dp(2.2f)

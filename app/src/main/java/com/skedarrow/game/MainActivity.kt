@@ -17,7 +17,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         game = GameView(this)
         game.onExit = ::exit
-        game.onPrivacy = ::showPrivacyPolicy
+        game.onHelp = { showText(R.string.help_title, R.string.help_text) }
+        game.onPrivacy = { showText(R.string.privacy_title, R.string.privacy_text) }
         setContentView(game)
         hideSystemBars()
         if (Build.VERSION.SDK_INT >= 33) {
@@ -30,10 +31,10 @@ class MainActivity : Activity() {
         getSystemService(ActivityManager::class.java).appTasks.forEach { it.finishAndRemoveTask() }
     }
 
-    private fun showPrivacyPolicy() {
+    private fun showText(title: Int, message: Int) {
         AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle(R.string.privacy_title)
-            .setMessage(R.string.privacy_text)
+            .setTitle(title)
+            .setMessage(getText(message)) // keeps the bold parts
             .setPositiveButton(R.string.close, null)
             .show()
     }
