@@ -25,7 +25,7 @@ Tap an arrow and it shoots off the board in the direction it points. If another 
 From quick Easy boards to Extreme ones with a single life. The difficulty is mixed, so you never know what comes next.
 
 A NEW PUZZLE EVERY DAY
-Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the day you installed the game.
+Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the day you installed the game. Each one you clear gives a point, and 10 points buy a new life when you run out of hearts.
 
 BEAT YOUR BEST TIME
 Every level is timed, with a personal best for each difficulty.

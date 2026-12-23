@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.5.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.6.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.5.0** · [Download the APK](releases/Skedarrow.v3.5.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.6.0** · [Download the APK](releases/Skedarrow.v3.6.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -60,9 +60,10 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 - **Five difficulty tiers:** Easy, Medium, Hard, Super Hard and Extreme, on boards from 6×6 to 15×15 (see [Difficulty tiers](#difficulty-tiers)).
 - **Confirmation before Restart, Main menu and Exit,** including the back button, so a stray tap can't wipe a level in progress.
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
-- **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
+- **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. Daily puzzles have no timer and no PB. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
-- **Daily puzzle, calendar and streak.** Each date has one of the 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak.
+- **Daily puzzle, calendar and streak.** Each date has one of the 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
+- **Points and new lives.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. When you run out of hearts, 10 points buy a new life: you carry on from the same board with one heart, in daily puzzles and normal levels. A level finished that way earns 1 star.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
 - **Four themes:** Night, Light, Ocean and Colour-blind. The button at the top of the home screen changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page.
@@ -168,13 +169,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v3.5.0.apk`](releases/Skedarrow.v3.5.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v3.6.0.apk`](releases/Skedarrow.v3.6.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v3.5.0.apk
+adb install releases/Skedarrow.v3.6.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -195,7 +196,7 @@ adb install releases/Skedarrow.v3.5.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v3.5.0.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v3.6.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -246,7 +247,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.5.0` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.6.0` |
 | Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `19` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
@@ -256,7 +257,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_first` (install day, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level in progress).
+Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_first` (install day, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level in progress), `daily_game_<day>` (daily puzzle in progress), `daily_open` (daily puzzle on screen when the app was left), `points`.
 
 ---
 
@@ -283,6 +284,13 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.6.0 (2026-12-23)
+- **The daily puzzle always starts from the calendar,** and leaving a puzzle takes you back there.
+- **Continue or restart a daily puzzle** you left halfway. Its date shows a pause sign. A cleared puzzle can be replayed.
+- **Points:** each daily puzzle gives 1 point the first time you clear it. Your balance is on the home screen and the calendar.
+- **New life:** when you run out of hearts, spend 10 points to carry on from the same board with one heart, in daily puzzles and normal levels. That level then earns 1 star.
+- Daily puzzles no longer have a timer or a Personal Best. A Personal Best that could only have come from a daily puzzle is removed.
 
 ### 3.5.0 (2026-12-23)
 - **Daily puzzle calendar:** see which dates you've cleared and how many stars you got.

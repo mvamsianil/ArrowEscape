@@ -16,6 +16,17 @@ class SavedGameTest {
         assertEquals(board.count, saved.board.count)
     }
 
+    @Test
+    fun boughtLifeIsRemembered() {
+        val board = LevelGenerator.generate(1)
+        fun roundTrip(bought: Boolean) =
+            SavedGame.decode(SavedGame(1, 1, 0, -1, 5_000, board.analyze()!!, board, bought).encode(), 3)!!.boughtLife
+        assertEquals(true, roundTrip(true))
+        assertEquals(false, roundTrip(false))
+        // Saves from before lives could be bought
+        assertEquals(false, SavedGame.decode("2,1,3,3,-1,3,3,8,4,4,500|", 3)!!.boughtLife)
+    }
+
     private fun cells(b: Board) = b.arrows().map { listOf(it.id, it.x, it.y, it.dir.ordinal) }
 
     @Test

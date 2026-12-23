@@ -37,6 +37,12 @@ object Daily {
 
     fun tier(day: Long): Tier = week[weekday(day)]
 
+    /** Price of a new life in points. */
+    const val LIFE_PRICE = 10
+
+    /** Points for clearing a daily puzzle for the first time, whatever its difficulty. */
+    const val POINTS = 1
+
     /**
      * Which of the 500 levels is the puzzle of [day]. Each tier goes through all its levels before
      * starting again, so a puzzle only comes back after 50 weeks or more.

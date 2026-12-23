@@ -56,6 +56,12 @@ class DailyTest {
     }
 
     @Test
+    fun tenDailyPuzzlesBuyALife() {
+        assertEquals(1, Daily.POINTS)
+        assertEquals(10, Daily.LIFE_PRICE)
+    }
+
+    @Test
     fun calendarStartsOnTheInstallDay() {
         val dec1 = LocalDate.of(2026, 12, 1).toEpochDay()
         assertEquals(dec1, Daily.firstDay(null, dec1, start))
