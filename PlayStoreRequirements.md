@@ -1,8 +1,8 @@
-# Play Store requirements: Fly Arrow
+# Play Store requirements: Skedarrow
 
-What's done and what's left before Fly Arrow can be published on Google Play.
+What's done and what's left before Skedarrow can be published on Google Play.
 
-**App ID:** `com.flyarrow.game` · **Current version:** 3.3.1 · **Last checked:** 2026-12-22
+**App ID:** `com.skedarrow.game` · **Current version:** 3.4.0 · **Last checked:** 2026-12-23
 
 - `[x]` done, `[ ]` to do
 - **You** = only the account owner can do it. **Dev** = work in this project.
@@ -16,7 +16,7 @@ What's done and what's left before Fly Arrow can be published on Google Play.
 | Signing | Done, but **the key needs a backup** |
 | Android 16 update and AAB | Done |
 | Privacy policy | Done, the link has to be entered in Play Console |
-| Store listing | Text and images done, the name check is left |
+| Store listing | Text and images done, the trademark check is left |
 | Play Console account and forms | To do |
 | Closed test, 12 testers for 14 days | To do, **takes the longest** |
 
@@ -24,8 +24,8 @@ What's done and what's left before Fly Arrow can be published on Google Play.
 
 ## 1. App and quality
 
-- [x] Final name in the app, launcher and README: Fly Arrow
-- [x] Unique app ID `com.flyarrow.game` (permanent once published)
+- [x] Final name in the app, launcher and README: Skedarrow
+- [x] Unique app ID `com.skedarrow.game` (permanent once published)
 - [x] Back button, saved levels, auto-pause and Exit work
 - [x] Screen layout handles notches, tablets, foldables and split screen
 - [x] TalkBack support and a colour-blind theme
@@ -40,7 +40,7 @@ What's done and what's left before Fly Arrow can be published on Google Play.
 - [x] **Dev** Target Android 16 (API 36). Google Play has required it for new apps [since 31 August 2026][target]
 - [x] **Dev** Update the build tools as needed for API 36, and install the Android 16 SDK platform
 - [x] **Dev** Test again with the Android 16 rules: back button, full screen, large screens (on an Android 17 emulator)
-- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/FlyArrow.v3.3.1-release.aab`
+- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.4.0-release.aab`
 - [x] Version code goes up with every release
 - [x] Release build is minified and not debuggable
 
@@ -78,11 +78,12 @@ Sizes are from [Google's asset rules][assets].
 - [x] **Dev** At least three screenshots at 1080×1920 showing the game, so Google can recommend it *(recommended)*
 - [x] **Dev** Tablet screenshots: 4 *(recommended)*
 - [ ] **You** Short gameplay video on YouTube *(recommended)*
-- [x] **Dev** App title, up to 30 characters. `Fly Arrow: Tap Puzzle` (all the text is in `docs/store/listing.md`)
+- [x] **Dev** App title, up to 30 characters. `Skedarrow: Arrow Puzzle` (all the text is in `docs/store/listing.md`)
 - [x] **Dev** Short description, up to 80 characters
 - [x] **Dev** Full description, up to 4,000 characters
 - [ ] **You** Category: Game, Puzzle
-- [ ] **You** Search Google Play and a trademark database for the name. Similar names exist, such as Voodoo's *Flying Arrow*
+- [x] **Dev** Search Google Play and the App Store (US) for the name. No app called Skedarrow turned up on 2026-12-23. Fly Arrow was dropped because of *Arrow Fly*, a very similar puzzle
+- [ ] **You** Search your country's trademark database for Skedarrow
 
 ## 6. Play Console account
 
@@ -91,7 +92,7 @@ From [Google's sign-up page][account]:
 - [ ] **You** Create a developer account: 18 or older, one-time fee of US$25, no prepaid cards
 - [ ] **You** Verify your identity. Google may ask for a government ID and a credit card, both in your legal name
 - [ ] **You** Verify an Android device with the Play Console mobile app (personal accounts)
-- [ ] **You** Create the app and register `com.flyarrow.game`
+- [ ] **You** Create the app and register `com.skedarrow.game`
 
 ## 7. Forms in Play Console
 

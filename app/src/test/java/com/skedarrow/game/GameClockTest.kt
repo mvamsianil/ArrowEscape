@@ -1,4 +1,4 @@
-package com.flyarrow.game
+package com.skedarrow.game
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

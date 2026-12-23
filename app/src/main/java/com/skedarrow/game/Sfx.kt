@@ -1,4 +1,4 @@
-package com.flyarrow.game
+package com.skedarrow.game
 
 import android.content.Context
 import android.media.AudioAttributes

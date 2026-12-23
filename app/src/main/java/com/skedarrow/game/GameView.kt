@@ -1,4 +1,4 @@
-package com.flyarrow.game
+package com.skedarrow.game
 
 import android.content.Context
 import android.graphics.Canvas
@@ -92,7 +92,7 @@ class GameView(context: Context) : View(context) {
         Color.rgb((Color.red(c) * f).toInt(), (Color.green(c) * f).toInt(), (Color.blue(c) * f).toInt())
 
     // ---- persistent progress ----
-    private val prefs = context.getSharedPreferences("fly_arrow", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("skedarrow", Context.MODE_PRIVATE)
     private var theme = Theme.named(prefs.getString("theme", null))
     private var unlocked = prefs.getInt("unlocked", 1).coerceIn(1, TOTAL)
     /** Best stars per level, 0 if it hasn't been cleared. Index 0 is unused. */
@@ -991,7 +991,7 @@ class GameView(context: Context) : View(context) {
             val lives = if (tier.hearts == 1) ", one life" else ""
             val stars = stars[selectedLevel]
             items += A11yItem(
-                STATUS_ID, "Fly Arrow. Tap an arrow to send it flying. Blocked arrows cost a heart.",
+                STATUS_ID, "Skedarrow. Tap an arrow to send it flying. Blocked arrows cost a heart.",
                 RectF(0f, height * 0.24f - dp(30f), w, height * 0.24f + dp(136f)), clickable = false
             )
             items += A11yItem(PREV_ID, "Previous level", prevBtn, enabled = selectedLevel > 1)
@@ -1126,6 +1126,16 @@ class GameView(context: Context) : View(context) {
 
     // ---------------- menu ----------------
 
+    /** The name in two colours on one line: SKED + ARROW. */
+    private fun drawTitle(c: Canvas, cx: Float, cy: Float) {
+        fitText("SKEDARROW", width - dp(48f))
+        val sked = text.measureText("SKED")
+        val left = cx - (sked + text.measureText("ARROW")) / 2f
+        drawCentered(c, "SKED", left + sked / 2f, cy)
+        text.color = theme.goldText
+        drawCentered(c, "ARROW", left + sked + text.measureText("ARROW") / 2f, cy)
+    }
+
     private fun drawMenu(c: Canvas, dt: Float) {
         val w = width.toFloat()
         val h = height.toFloat()
@@ -1144,9 +1154,7 @@ class GameView(context: Context) : View(context) {
 
         text.color = theme.text
         text.textSize = dp(46f)
-        drawCentered(c, "FLY", w / 2f, h * 0.24f)
-        text.color = theme.goldText
-        drawCentered(c, "ARROW", w / 2f, h * 0.24f + dp(54f))
+        drawTitle(c, w / 2f, h * 0.24f + dp(38f))
         text.color = theme.muted
         text.textSize = dp(15f)
         drawCentered(c, "Tap an arrow to send it flying.", w / 2f, h * 0.24f + dp(104f))

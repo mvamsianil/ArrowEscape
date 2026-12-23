@@ -6,8 +6,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "3.3.1"
-val appVersionCode = 17
+val appVersion = "3.4.0"
+val appVersionCode = 18
 
 // The release key lives outside the project, so it can't end up on GitHub. See "Release signing" in the README.
 val signingDir = File(System.getProperty("user.home"), ".flyarrow")
@@ -16,15 +16,15 @@ val signing = Properties().apply {
 }
 val canSign = signing.containsKey("storeFile")
 
-// Names the app bundle: FlyArrow.v<version>-release.aab
-base.archivesName = "FlyArrow.v$appVersion"
+// Names the app bundle: Skedarrow.v<version>-release.aab
+base.archivesName = "Skedarrow.v$appVersion"
 
 android {
-    namespace = "com.flyarrow.game"
+    namespace = "com.skedarrow.game"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.flyarrow.game"
+        applicationId = "com.skedarrow.game"
         minSdk = 26
         targetSdk = 36
         versionCode = appVersionCode
@@ -52,12 +52,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    // The signed release is FlyArrow.v<version>.apk. Other builds say what they are, so they can't be mixed up.
+    // The signed release is Skedarrow.v<version>.apk. Other builds say what they are, so they can't be mixed up.
     applicationVariants.all {
         val suffix = if (buildType.name != "release") "-${buildType.name}" else if (canSign) "" else "-unsigned"
         outputs.all {
             (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl).outputFileName =
-                "FlyArrow.v$appVersion$suffix.apk"
+                "Skedarrow.v$appVersion$suffix.apk"
         }
     }
 

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "FlyArrow"
+rootProject.name = "Skedarrow"
 include(":app")

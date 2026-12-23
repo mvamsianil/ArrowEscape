@@ -1,4 +1,4 @@
-package com.flyarrow.game
+package com.skedarrow.game
 
 import android.app.Activity
 import android.app.ActivityManager

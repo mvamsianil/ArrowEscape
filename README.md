@@ -1,8 +1,8 @@
-<img src="docs/icon-512.png" width="96" align="left" alt="Fly Arrow icon">
+<img src="docs/icon-512.png" width="96" align="left" alt="Skedarrow icon">
 
-# Fly Arrow
+# Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.3.1-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.4.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalist arrow puzzle game for Android. Tap an arrow to send it flying off t
 
 <br clear="left">
 
-**Current version: 3.3.1** · [Download the APK](releases/FlyArrow.v3.3.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.4.0** · [Download the APK](releases/Skedarrow.v3.4.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -143,7 +143,7 @@ Later levels of a tier are harder than earlier ones.
 ```
 app/src/main/
 ├── AndroidManifest.xml
-├── java/com/flyarrow/game/
+├── java/com/skedarrow/game/
 │   ├── MainActivity.kt   # Full-screen activity; forwards back, pause and destroy events
 │   ├── GameView.kt       # Rendering, animation, input, menus, pause, progress saving
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
@@ -161,23 +161,23 @@ app/src/test/.../LevelGeneratorTest.kt  # Solvability, determinism, difficulty-c
 docs/icon-512.png         # 512×512 icon (store listing / README)
 docs/icons/               # All four icon designs
 docs/screenshots/         # README images
-releases/                 # Prebuilt APKs, one per version: FlyArrow.v<version>.apk
+releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>.apk (FlyArrow before 3.4.0)
 ```
 
 ---
 
 ## Install the APK
 
-1. Download [`releases/FlyArrow.v3.3.1.apk`](releases/FlyArrow.v3.3.1.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v3.4.0.apk`](releases/Skedarrow.v3.4.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/FlyArrow.v3.3.1.apk
+adb install releases/Skedarrow.v3.4.0.apk
 ```
 
-> From 3.1.0 the APK is signed with the release key. Fly Arrow 3.0.0 and 3.0.1 were signed with a debug key, so uninstall those first. Android reports a conflict otherwise.
+> Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
 
 ## Build from source
 
@@ -195,7 +195,7 @@ adb install releases/FlyArrow.v3.3.1.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\FlyArrow.v3.3.1.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v3.4.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -216,17 +216,17 @@ The release key is **not** in this repository. The build looks for it in `.flyar
 
 | File | Signed with | Installs on a phone |
 |---|---|---|
-| `FlyArrow.v<version>.apk` | release key | Yes |
-| `FlyArrow.v<version>-debug.apk` | debug key | Yes, for development |
-| `FlyArrow.v<version>-unsigned.apk` | nothing, because the key wasn't found | No |
+| `Skedarrow.v<version>.apk` | release key | Yes |
+| `Skedarrow.v<version>-debug.apk` | debug key | Yes, for development |
+| `Skedarrow.v<version>-unsigned.apk` | nothing, because the key wasn't found | No |
 
-Keep a private backup of the `.flyarrow` folder. Without the key, updates can't be installed over the existing app.
+The folder keeps the game's earlier name. Keep a private backup of it. Without the key, updates can't be installed over the existing app.
 
 ### Play Store bundle
 
 ```
 gradlew bundleRelease
-# Output: app/build/outputs/bundle/release/FlyArrow.v<version>-release.aab
+# Output: app/build/outputs/bundle/release/Skedarrow.v<version>-release.aab
 ```
 
 Google Play takes this `.aab` file. It can't be installed on a phone directly. A copy of each version is in `releases/`, from 3.3.0. The store text and images are in [`docs/store`](docs/store/listing.md), and the steps left are in [`PlayStoreRequirements.md`](PlayStoreRequirements.md).
@@ -246,8 +246,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.3.1` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `17` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.4.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `18` |
 | Developer credits | `DEVELOPER`, `DEVELOPER_EMAIL` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` and the `Tier` counts in `Board.kt` | 500 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -256,7 +256,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `fly_arrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
+Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_last` (days since 1970), `daily_streak`, `game` (level in progress).
 
 ---
 
@@ -272,7 +272,7 @@ The project uses [Semantic Versioning](https://semver.org). **Every commit bumps
 
 For each version:
 1. Update `appVersion` and `appVersionCode` (+1) in `app/build.gradle.kts`.
-2. Build it with `assembleRelease`. The signed APK is named `FlyArrow.v<version>.apk`. Copy it into `releases/`.
+2. Build it with `assembleRelease`. The signed APK is named `Skedarrow.v<version>.apk`. Copy it into `releases/`.
 3. Add an entry to the changelog below and update the version badge and download links.
 4. Commit with a message in this format, then tag `v<version>`:
 
@@ -283,6 +283,12 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.4.0 (2026-12-23)
+- **The game is now called Skedarrow.** Google Play already has a very similar puzzle called Arrow Fly.
+- **New app ID:** `com.skedarrow.game`. The code package, saved data file, project name and APK names changed with it. Older files in `releases/` keep the Fly Arrow name.
+- **Android treats this as a new app.** It installs next to Fly Arrow and starts at level 1.
+- The name is on one line on the home screen, and the Play Store banner and listing are updated.
 
 ### 3.3.1 (2026-12-22)
 - New Play Store banner that matches the app icon. Nothing changes in the game itself.

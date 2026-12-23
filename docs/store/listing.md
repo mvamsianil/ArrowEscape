@@ -5,7 +5,7 @@ Copy these into Play Console. The character limits are Google's.
 ## App name (30)
 
 ```
-Fly Arrow: Tap Puzzle
+Skedarrow: Arrow Puzzle
 ```
 
 ## Short description (80)

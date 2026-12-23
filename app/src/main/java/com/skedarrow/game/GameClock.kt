@@ -1,4 +1,4 @@
-package com.flyarrow.game
+package com.skedarrow.game
 
 /** Stopwatch for a level. It only counts while [running]. [now] returns the current time in ms. */
 class GameClock(private val now: () -> Long) {

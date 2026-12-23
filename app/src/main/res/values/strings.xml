@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Fly Arrow</string>
+    <string name="app_name">Skedarrow</string>
     <string name="close">Close</string>
     <!-- Keep this in step with PRIVACY.md. -->
     <string name="privacy_title">Privacy policy</string>
-    <string name="privacy_text">Fly Arrow does not collect, share or sell any personal data.\n\n\u2022 There are no accounts, ads, purchases or tracking, and the app has no internet access.\n\n\u2022 Your levels, stars, times, streak and settings are stored only on your device. If backup is turned on in Android, your Google account may keep a copy. The developer can\'t see it.\n\n\u2022 The only permission is vibration.\n\n\u2022 To delete your data, clear the app\'s storage in Android settings or uninstall it.\n\nQuestions: Vamsi, mvamsianil@gmail.com\n\nLast updated 22 December 2026</string>
+    <string name="privacy_text">Skedarrow does not collect, share or sell any personal data.\n\n\u2022 There are no accounts, ads, purchases or tracking, and the app has no internet access.\n\n\u2022 Your levels, stars, times, streak and settings are stored only on your device. If backup is turned on in Android, your Google account may keep a copy. The developer can\'t see it.\n\n\u2022 The only permission is vibration.\n\n\u2022 To delete your data, clear the app\'s storage in Android settings or uninstall it.\n\nQuestions: Vamsi, mvamsianil@gmail.com\n\nLast updated 23 December 2026</string>
 </resources>
