@@ -30,23 +30,25 @@
         <item>Win streak</item>
         <item>Each new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Replays and daily puzzles don\'t count. Tap the flame to see your streak.</item>
         <item>New lives</item>
-        <item>Out of hearts? Watch an ad or use 10 points. You carry on from the same board with 1 heart, and your win streak goes on. A level finished that way earns 1 star. You can watch 1 ad per try on Easy and Medium, and 2 on harder levels.</item>
+        <item>Out of hearts? Watch an ad or use 10 points. You carry on from the same board with 1 heart, and your win streak goes on. You can do this as often as you need. A level finished that way earns 1 star.</item>
         <item>Points</item>
-        <item>Each daily puzzle gives 1 point the first time you clear it. You can hold up to 20, so use some for a new life to earn more.</item>
+        <item>Each daily puzzle gives 1 point the first time you clear it. You can hold up to 20, so use some for a new life to earn more. Hold the points on the home screen or the calendar to see this.</item>
+        <item>Ads</item>
+        <item>An ad is shown after every 5 games you finish. The only other ads are the ones you choose to watch for a new life.</item>
     </string-array>
 
     <!-- Keep this in step with PRIVACY.md. -->
     <string name="privacy_title">Privacy Policy</string>
-    <string name="privacy_subtitle">Skedarrow  \u00B7  Last updated 23 December 2026</string>
-    <string name="privacy_summary">Skedarrow needs no account and doesn\'t ask for your name or contact details. It shows an ad only when you choose to watch one for a new life. Google provides these ads and collects some data to show them.</string>
+    <string name="privacy_subtitle">Skedarrow  \u00B7  Last updated 25 December 2026</string>
+    <string name="privacy_summary">Skedarrow needs no account and doesn\'t ask for your name or contact details. It shows ads between games, and one you can choose to watch for a new life. Google provides these ads and collects some data to show them.</string>
     <string name="ad_choices">Change my ad choices</string>
     <string-array name="privacy_sections">
         <item>1. About this policy</item>
-        <item>This policy explains how the Android game Skedarrow (com.skedarrow.game) handles your information. The game is developed by Vamsi (\"the developer\").</item>
+        <item>This policy explains how the Android game Skedarrow (com.skedarrow.game) handles your information. The game is developed by Vamsi Anil Modali (\"the developer\").</item>
         <item>2. Data stored on your device</item>
         <item>Your levels, stars, times, points, streaks and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.</item>
         <item>3. Ads</item>
-        <item>When you run out of hearts, you can choose to watch an ad for a new life. The ads come from Google AdMob. To have one ready, the game requests it from Google when you are down to your last heart. You can always play without watching ads.</item>
+        <item>The game shows two kinds of ads, both from Google AdMob. One is shown between games, after about every five games you finish. The other is one you can choose to watch for a new life when you run out of hearts. To have an ad ready, the game requests it from Google shortly before it can be needed.</item>
         <item>4. Data collected by Google for ads</item>
         <item>Google\'s ad software may collect and share your IP address, which can show your approximate location, device identifiers such as the advertising ID, how you interact with the app and its ads, and diagnostic information such as crash logs. It is used for advertising, analytics and fraud prevention. The data is encrypted while it is sent. See how Google uses it: https://policies.google.com/technologies/partner-sites</item>
         <item>5. Your ad choices</item>
@@ -61,9 +63,11 @@
         <item>The game is not directed at children under 13.</item>
         <item>10. Deleting your data</item>
         <item>To delete everything the game has saved, clear the app\'s storage in Android settings or uninstall the app. Backup copies are deleted in your Google account settings. For data held by Google, use your Google account and advertising settings.</item>
-        <item>11. Changes to this policy</item>
+        <item>11. Future options</item>
+        <item>A later version may let you secure your game progress with your Google account, so you can get it back on another phone. This isn\'t available yet, and the game doesn\'t access your Google account today. It would be your choice to use it. Before it is added, this policy will be updated to say what data it uses and how to delete it.</item>
+        <item>12. Changes to this policy</item>
         <item>If this policy changes, the new version will be published with a new date, in the app and on its privacy policy page.</item>
-        <item>12. Contact</item>
-        <item>For any question about this policy, write to mvamsianil@gmail.com. Your address and message are only used to reply to you.</item>
+        <item>13. Contact</item>
+        <item>Developer: Vamsi Anil Modali\n\nFor any question about this policy, write to mvamsianil@gmail.com. Your address and message are only used to reply to you.</item>
     </string-array>
 </resources>

@@ -11,7 +11,7 @@ import android.view.WindowInsetsController
 class MainActivity : Activity() {
 
     private lateinit var game: GameView
-    private lateinit var lifeAd: AdMobLifeAd
+    private lateinit var ads: AdMobAds
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,13 +23,15 @@ class MainActivity : Activity() {
         game.onPrivacy = {
             showInfo(
                 R.string.privacy_title, R.string.privacy_subtitle, R.string.privacy_summary, R.array.privacy_sections,
-                if (lifeAd.hasChoices) getString(R.string.ad_choices) to lifeAd::showChoices else null
+                if (ads.hasChoices) getString(R.string.ad_choices) to ads::showChoices else null
             )
         }
-        lifeAd = AdMobLifeAd(this, game::onAdChanged)
-        game.lifeAd = lifeAd
         setContentView(game)
-        lifeAd.askConsent()
+        // Only now: Google's code runs on other threads and could get in the way of building the window.
+        ads = AdMobAds(this, game::onAdChanged)
+        game.lifeAd = ads
+        game.breakAd = ads
+        ads.askConsent()
         hideSystemBars()
         if (Build.VERSION.SDK_INT >= 33) {
             BackHandler.register(this) { game.onBack() }

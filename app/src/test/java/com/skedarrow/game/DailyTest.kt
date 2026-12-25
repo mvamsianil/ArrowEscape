@@ -16,7 +16,7 @@ class DailyTest {
     fun everyPuzzleIsOneOfTheLevels() {
         for (day in start until start + 14) {
             val n = Daily.puzzle(day)
-            assertTrue("day $day has level $n", n in 1..LevelGenerator.TOTAL_LEVELS)
+            assertTrue("day $day has level $n", n in 1..LevelPlan.CORE)
             assertEquals(print(LevelGenerator.generate(n)), print(LevelGenerator.generate(Daily.level(day))))
         }
     }
@@ -29,8 +29,8 @@ class DailyTest {
             assertEquals("day $day", Daily.tier(day), LevelPlan.tier(n))
             lastSeen.put(n, day)?.let { assertTrue("level $n came back after ${day - it} days", day - it >= 350) }
         }
-        // Every level gets its turn.
-        assertEquals(LevelGenerator.TOTAL_LEVELS, lastSeen.size)
+        // Each of the first levels gets its turn.
+        assertEquals(LevelPlan.CORE, lastSeen.size)
     }
 
     /** The puzzle of a date must never change, or players would find a different one on a cleared date. */

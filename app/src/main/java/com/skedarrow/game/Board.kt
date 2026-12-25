@@ -56,7 +56,7 @@ class Board(val cols: Int, val rows: Int) {
 /** Difficulty tiers. Each has its own board size. [LevelPlan] decides which level gets which tier. */
 enum class Tier(
     val label: String,
-    /** How many of the levels are in this tier. */
+    /** How many of the first [LevelPlan.CORE] levels are in this tier. */
     val count: Int,
     /** The board is [size] x [size] cells. */
     val size: Int,
@@ -77,45 +77,71 @@ enum class Tier(
 }
 
 /**
- * The order of the tiers: a random mix that is the same for every player. The first levels are
- * Easy, the last ones are Extreme, and [allowed] holds the rules for the levels in between.
+ * The order of the tiers: a random mix that is the same for every player. The first [CORE] levels build
+ * up from Easy to Extreme, and [allowed] holds their rules. After that every [BLOCK] levels hold the same
+ * mix of all tiers, so the game goes on without being Extreme all the time.
  */
 object LevelPlan {
 
+    /** The levels the game had up to 3.8.0. The daily puzzles come from these, so they must never change. */
+    const val CORE = 500
     private const val FIXED = 5
     private const val MAX_IN_A_ROW = 2
-    private val total = Tier.entries.sumOf { it.count }
+    /** The levels after [CORE] come in blocks of this many. */
+    const val BLOCK = 25
+    /** How many levels of each tier are in a block, from Easy to Extreme. */
+    val BLOCK_MIX = listOf(2, 5, 6, 7, 5)
+    private const val TOTAL = LevelGenerator.TOTAL_LEVELS
     /** Indexed by level; index 0 is unused. */
-    private val tiers = arrange()
-    private val progress = DoubleArray(total + 1).also { p ->
+    private val tiers = extend(arrange())
+    private val progress = DoubleArray(TOTAL + 1).also { p ->
         for (tier in Tier.entries) {
-            val levels = (1..total).filter { tiers[it] == tier }
+            val levels = (1..CORE).filter { tiers[it] == tier }
             levels.forEachIndexed { i, level -> p[level] = i.toDouble() / (levels.size - 1) }
         }
+        // The later levels start halfway up their tier and reach the top at the very end.
+        for (level in CORE + 1..TOTAL) p[level] = 0.5 + 0.5 * (level - CORE) / (TOTAL - CORE)
     }
 
-    fun tier(level: Int): Tier = tiers[level.coerceIn(1, total)]
+    fun tier(level: Int): Tier = tiers[level.coerceIn(1, TOTAL)]
 
-    /** 0 at the first level of its tier, 1 at the last, so later levels of a tier are harder. */
+    /** From 0 to 1: how hard a level is for its tier. It rises over the first [CORE] levels and again after them. */
     fun progress(level: Int): Double = progress[level]
 
     fun allowed(level: Int, tier: Tier): Boolean = when {
         level <= FIXED -> tier == Tier.EASY
-        level > total - FIXED -> tier == Tier.EXTREME
+        level > CORE - FIXED -> tier == Tier.EXTREME
         level <= 75 && tier == Tier.EXTREME -> false
-        level > total - 125 && tier == Tier.EASY -> false
-        level > total - 25 && (tier == Tier.MEDIUM || tier == Tier.HARD) -> false
+        level > CORE - 125 && tier == Tier.EASY -> false
+        level > CORE - 25 && (tier == Tier.MEDIUM || tier == Tier.HARD) -> false
         else -> true
     }
 
+    /** Adds the levels after [CORE] to [core], block by block. */
+    private fun extend(core: Array<Tier>): List<Tier> {
+        val rnd = Random(20_261_225)
+        val plan = ArrayList<Tier>(TOTAL + 1)
+        plan += core
+        val mix = Tier.entries.flatMap { t -> List(BLOCK_MIX[t.ordinal]) { t } }
+        while (plan.size <= TOTAL) {
+            // Shuffle again until there is no run longer than MAX_IN_A_ROW, counting the levels just before.
+            val before = plan.takeLast(MAX_IN_A_ROW)
+            plan += generateSequence { mix.shuffled(rnd) }.first { block ->
+                (before + block).windowed(MAX_IN_A_ROW + 1).none { it.toSet().size == 1 }
+            }
+        }
+        return plan
+    }
+
+    /** The order of the first [CORE] levels. */
     private fun arrange(): Array<Tier> {
         val rnd = Random(20_261_222)
-        val middle = FIXED + 1..total - FIXED
+        val middle = FIXED + 1..CORE - FIXED
         val deck = Tier.entries.flatMap { t ->
             val fixed = if (t == Tier.EASY || t == Tier.EXTREME) FIXED else 0
             List(t.count - fixed) { t }
         }.shuffled(rnd)
-        val plan = Array(total + 1) { level ->
+        val plan = Array(CORE + 1) { level ->
             when {
                 level <= FIXED -> Tier.EASY
                 level in middle -> deck[level - middle.first]
@@ -180,7 +206,7 @@ fun Board.analyze(): Difficulty? {
 
 object LevelGenerator {
 
-    const val TOTAL_LEVELS = 500
+    const val TOTAL_LEVELS = 5000
 
     /** What a level's boards are built from. */
     private class Spec(
@@ -216,7 +242,7 @@ object LevelGenerator {
      * Several candidate boards are built and the one with the fewest safe moves is kept: few
      * free arrows at the start, and few per round after that.
      *
-     * A negative [level] is a [Daily] puzzle, which is the same board as one of the 500.
+     * A negative [level] is a [Daily] puzzle, which is the same board as one of the first [LevelPlan.CORE] levels.
      */
     fun generate(level: Int): Board {
         if (level < 0) return generate(Daily.puzzle(Daily.day(level)))

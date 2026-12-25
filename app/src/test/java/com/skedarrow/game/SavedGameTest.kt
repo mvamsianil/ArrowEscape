@@ -23,10 +23,8 @@ class SavedGameTest {
             SavedGame.decode(SavedGame(1, 1, 0, -1, 5_000, board.analyze()!!, board, bought).encode(), 3)!!.boughtLife
         assertEquals(true, roundTrip(true))
         assertEquals(false, roundTrip(false))
-        val watched = SavedGame(1, 1, 0, -1, 5_000, board.analyze()!!, board, true, adsWatched = 1).encode()
-        assertEquals(1, SavedGame.decode(watched, 3)!!.adsWatched)
-        // Saved by 3.6.0 to 3.7.1, before there were ads
-        assertEquals(0, SavedGame.decode("2,1,3,3,-1,3,3,8,4,4,500,1|", 3)!!.adsWatched)
+        // Saved by 3.8.0, which also stored the number of ads watched
+        assertEquals(true, SavedGame.decode("2,1,1,3,-1,3,3,8,4,4,500,1,2|", 3)!!.boughtLife)
         // Saves from before lives could be bought
         assertEquals(false, SavedGame.decode("2,1,3,3,-1,3,3,8,4,4,500|", 3)!!.boughtLife)
     }

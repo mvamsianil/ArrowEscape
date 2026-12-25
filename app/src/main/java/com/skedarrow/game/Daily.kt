@@ -8,8 +8,8 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * The puzzle of the day: one of the 500 levels, picked by the date alone, so everyone gets the same
- * one without a server. In places that take a level number, a daily puzzle is minus its day (days
+ * The puzzle of the day: one of the first [LevelPlan.CORE] levels, picked by the date alone, so everyone
+ * gets the same one without a server. In places that take a level number, a daily puzzle is minus its day (days
  * since 1970).
  */
 object Daily {
@@ -26,7 +26,7 @@ object Daily {
 
     /** The levels of each tier in the order the daily puzzle uses them. Changing it changes every date. */
     private val order: Map<Tier, List<Int>> = week.distinct().associateWith { tier ->
-        (1..LevelGenerator.TOTAL_LEVELS).filter { LevelPlan.tier(it) == tier }.shuffled(Random(20_261_223 + tier.ordinal))
+        (1..LevelPlan.CORE).filter { LevelPlan.tier(it) == tier }.shuffled(Random(20_261_223 + tier.ordinal))
     }
 
     fun today(): Long = LocalDate.now().toEpochDay()
@@ -50,7 +50,7 @@ object Daily {
     fun reward(points: Int): Int = POINTS.coerceAtMost((MAX_POINTS - points).coerceAtLeast(0))
 
     /**
-     * Which of the 500 levels is the puzzle of [day]. Each tier goes through all its levels before
+     * Which level is the puzzle of [day]. Each tier goes through all its levels before
      * starting again, so a puzzle only comes back after 50 weeks or more.
      */
     fun puzzle(day: Long): Int {

@@ -2,7 +2,7 @@
 
 What's done and what's left before Skedarrow can be published on Google Play.
 
-**App ID:** `com.skedarrow.game` · **Current version:** 3.8.0 · **Last checked:** 2026-12-23
+**App ID:** `com.skedarrow.game` · **Current version:** 3.9.0 · **Last checked:** 2026-12-25
 
 - `[x]` done, `[ ]` to do
 - **You** = only the account owner can do it. **Dev** = work in this project.
@@ -30,7 +30,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 - [x] Back button, saved levels, auto-pause and Main menu work
 - [x] Screen layout handles notches, tablets, foldables and split screen
 - [x] TalkBack support and a colour-blind theme
-- [x] Permissions: vibration, and for the optional ad internet access and the advertising ID. No purchases or accounts
+- [x] Permissions: vibration, and for the ads internet access and the advertising ID. No purchases or accounts
 - [x] Unit tests pass (levels, saved games, timer, daily puzzle, points, win streak, ad limits, zoom, themes)
 - [x] Signed release version tested on a real phone (Galaxy S24 FE)
 - [x] **Dev** Privacy policy link or text inside the app (see section 4)
@@ -41,7 +41,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 - [x] **Dev** Target Android 16 (API 36). Google Play has required it for new apps [since 31 August 2026][target]
 - [x] **Dev** Update the build tools as needed for API 36, and install the Android 16 SDK platform
 - [x] **Dev** Test again with the Android 16 rules: back button, full screen, large screens (on an Android 17 emulator)
-- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.8.0-release.aab`
+- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.9.0-release.aab`
 - [x] Version code goes up with every release
 - [x] Release build is minified and not debuggable
 
@@ -110,10 +110,10 @@ Suggested answers for the app as it is now. Check them again if you add purchase
 
 ## 8. Ads
 
-The game shows an ad only when a player asks for a new life. Until these are done it shows Google's test ads, which earn nothing.
+The game shows an ad after every 5 finished games, and one when a player asks for a new life. Until these are done it shows Google's test ads, which earn nothing.
 
-- [ ] **You** Create an AdMob account, add the app, and create a **rewarded** ad unit
-- [ ] **You** Send the app ID and the ad unit ID to put in `gradle.properties` (see "Ads" in the README)
+- [ ] **You** Create an AdMob account, add the app, and create two ad units: a **rewarded** one (new life) and an **interstitial** one (between games)
+- [ ] **You** Send the app ID and both ad unit IDs to put in `gradle.properties` (see "Ads" in the README)
 - [ ] **You** In AdMob, under Privacy & messaging, create the consent message for Europe
 - [ ] **You** Register your phone as a test device in AdMob, and never tap real ads in your own game
 - [ ] **You** Link the app in AdMob to its Google Play page once it's published

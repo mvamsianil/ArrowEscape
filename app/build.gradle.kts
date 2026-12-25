@@ -6,8 +6,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "3.8.0"
-val appVersionCode = 23
+val appVersion = "3.9.0"
+val appVersionCode = 24
 
 // The release key lives outside the project, so it can't end up on GitHub. See "Release signing" in the README.
 val signingDir = File(System.getProperty("user.home"), ".flyarrow")
@@ -19,9 +19,11 @@ val canSign = signing.containsKey("storeFile")
 // Google's public test IDs. They only show test ads and earn nothing.
 val testAdApp = "ca-app-pub-3940256099942544~3347511713"
 val testAdUnit = "ca-app-pub-3940256099942544/5224354917"
+val testBreakUnit = "ca-app-pub-3940256099942544/1033173712"
 // The real IDs come from gradle.properties. Without them release builds show test ads too.
 val adApp = providers.gradleProperty("admobAppId").orNull?.takeIf { it.isNotBlank() } ?: testAdApp
 val adUnit = providers.gradleProperty("admobRewardedId").orNull?.takeIf { it.isNotBlank() } ?: testAdUnit
+val breakUnit = providers.gradleProperty("admobInterstitialId").orNull?.takeIf { it.isNotBlank() } ?: testBreakUnit
 
 // Names the app bundle: Skedarrow.v<version>-release.aab
 base.archivesName = "Skedarrow.v$appVersion"
@@ -38,6 +40,7 @@ android {
         versionName = appVersion
         manifestPlaceholders["adApp"] = testAdApp
         resValue("string", "ad_unit", testAdUnit)
+        resValue("string", "break_ad_unit", testBreakUnit)
     }
 
     signingConfigs {
@@ -55,6 +58,7 @@ android {
             isMinifyEnabled = true
             manifestPlaceholders["adApp"] = adApp
             resValue("string", "ad_unit", adUnit)
+            resValue("string", "break_ad_unit", breakUnit)
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
@@ -81,7 +85,7 @@ kotlin {
 }
 
 dependencies {
-    // Only for the optional ad that gives a new life. The consent form comes with it.
+    // For the ads: one for a new life and one between games. The consent form comes with it.
     implementation("com.google.android.gms:play-services-ads:25.6.0")
     implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     testImplementation("junit:junit:4.13.2")
