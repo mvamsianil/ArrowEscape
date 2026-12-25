@@ -2,7 +2,7 @@
 
 What's done and what's left before Skedarrow can be published on Google Play.
 
-**App ID:** `com.skedarrow.game` · **Current version:** 3.9.0 · **Last checked:** 2026-12-25
+**App ID:** `com.skedarrow.game` · **Current version:** 3.9.1 · **Last checked:** 2026-12-25
 
 - `[x]` done, `[ ]` to do
 - **You** = only the account owner can do it. **Dev** = work in this project.
@@ -17,7 +17,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 | Android 16 update and AAB | Done |
 | Privacy policy | Done, the link has to be entered in Play Console |
 | Store listing | Text and images done, the trademark check is left |
-| Ads | Working with test ads. Real ones need an AdMob account (section 8) |
+| Ads | Real ad units are in. Consent message and test device left (section 8) |
 | Play Console account and forms | To do |
 | Closed test, 12 testers for 14 days | To do, **takes the longest** |
 
@@ -41,7 +41,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 - [x] **Dev** Target Android 16 (API 36). Google Play has required it for new apps [since 31 August 2026][target]
 - [x] **Dev** Update the build tools as needed for API 36, and install the Android 16 SDK platform
 - [x] **Dev** Test again with the Android 16 rules: back button, full screen, large screens (on an Android 17 emulator)
-- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.9.0-release.aab`
+- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v3.9.1-release.aab`
 - [x] Version code goes up with every release
 - [x] Release build is minified and not debuggable
 
@@ -65,7 +65,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 
 - [x] **Dev** Write the policy. It must name the app or developer, give a contact, and mention that progress is stored on the device and may be included in Android's own backup
 - [ ] **You** Confirm the contact email. The policy uses the one already shown in the app
-- [x] **Dev** Put it on a public web page: [PRIVACY.md](https://github.com/mvamsianil/ArrowEscape/blob/main/PRIVACY.md) on GitHub
+- [x] **Dev** Put it on a public web page: [PRIVACY.md](https://github.com/mvamsianil/SkedArrow/blob/main/PRIVACY.md) on GitHub
 - [x] **Dev** Add the link or the text inside the app
 - [ ] **You** Enter the link in Play Console
 
@@ -110,11 +110,11 @@ Suggested answers for the app as it is now. Check them again if you add purchase
 
 ## 8. Ads
 
-The game shows an ad after every 5 finished games, and one when a player asks for a new life. Until these are done it shows Google's test ads, which earn nothing.
+The game shows an ad after every 5 finished games, and one when a player asks for a new life. Since 3.9.1 release builds use the real ad units. New ones can take a while before they show ads.
 
-- [ ] **You** Create an AdMob account, add the app, and create two ad units: a **rewarded** one (new life) and an **interstitial** one (between games)
-- [ ] **You** Send the app ID and both ad unit IDs to put in `gradle.properties` (see "Ads" in the README)
-- [ ] **You** In AdMob, under Privacy & messaging, create the consent message for Europe
+- [x] **You** Create an AdMob account, add the app, and create two ad units: a **rewarded** one (new life) and an **interstitial** one (between games)
+- [x] **You** Send the app ID and both ad unit IDs to put in `gradle.properties` (see "Ads" in the README)
+- [ ] **You** In AdMob, under Privacy & messaging, create the consent message for Europe. **Do this first:** without it Google's consent check fails ("no form(s) configured", seen in 3.9.1), and the game doesn't request ads until that check succeeds
 - [ ] **You** Register your phone as a test device in AdMob, and never tap real ads in your own game
 - [ ] **You** Link the app in AdMob to its Google Play page once it's published
 

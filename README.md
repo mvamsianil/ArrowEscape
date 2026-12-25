@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.9.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-3.9.1-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 3.9.0** · [Download the APK](releases/Skedarrow.v3.9.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 3.9.1** · [Download the APK](releases/Skedarrow.v3.9.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -182,13 +182,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v3.9.0.apk`](releases/Skedarrow.v3.9.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v3.9.1.apk`](releases/Skedarrow.v3.9.1.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v3.9.0.apk
+adb install releases/Skedarrow.v3.9.1.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -209,7 +209,7 @@ adb install releases/Skedarrow.v3.9.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v3.9.0.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v3.9.1.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -220,7 +220,7 @@ export JAVA_HOME=/path/to/jdk-21
 
 ### Ads
 
-Without your own IDs, every build shows Google's test ads, which earn nothing. For real ads, create the app, a **rewarded** ad unit (new life) and an **interstitial** ad unit (between games) in [AdMob](https://admob.google.com) and put the three IDs in `gradle.properties`:
+Release builds show real ads with the IDs in `gradle.properties`. If you build your own version, replace them: without IDs every build shows Google's test ads, which earn nothing. Create the app, a **rewarded** ad unit (new life) and an **interstitial** ad unit (between games) in [AdMob](https://admob.google.com) and put the three IDs in `gradle.properties`:
 
 ```
 admobAppId=ca-app-pub-...~...
@@ -272,8 +272,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.9.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `24` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.9.1` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `25` |
 | Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -281,7 +281,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Fill, traps and candidates per tier | `LevelGenerator.spec()` in `Board.kt` | — |
 | Points per daily puzzle, price of a life, most points | `Daily.kt` | 1, 10, 20 |
 | Finished games between ads | `AdBreak.GAMES` in `GameAds.kt` | 5 |
-| AdMob IDs | `gradle.properties` | empty, which shows test ads |
+| AdMob IDs | `gradle.properties` | Skedarrow's own. Empty shows test ads |
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
@@ -312,6 +312,11 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 3.9.1 (2026-12-25)
+- **Real ads:** release builds now use Skedarrow's own AdMob ads instead of Google's test ads.
+- New screenshots with 5,000 levels, here and for the Play Store.
+- Links point to the repository's new name, SkedArrow.
 
 ### 3.9.0 (2026-12-25)
 - **5,000 levels,** up from 500. The first 500 and all daily puzzles are the same as before. If you had cleared level 500, level 501 is now open.

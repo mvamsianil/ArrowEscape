@@ -59,4 +59,4 @@ Find the clear path. Let it fly.
 ## Other fields
 
 - **Category:** Game, Puzzle
-- **Privacy policy:** https://github.com/mvamsianil/ArrowEscape/blob/main/PRIVACY.md (update it if the repository is renamed)
+- **Privacy policy:** https://github.com/mvamsianil/SkedArrow/blob/main/PRIVACY.md (update it if the repository is renamed)
