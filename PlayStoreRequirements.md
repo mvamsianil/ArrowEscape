@@ -8,6 +8,27 @@ What's done and what's left before Skedarrow can be published on Google Play.
 - **You** = only the account owner can do it. **Dev** = work in this project.
 - Items marked *(recommended)* don't block publishing.
 
+## Your to-do list
+
+Saved on 2026-12-25. The Play Console account is planned for **15 to 31 January 2027**, and most of the rest waits for it.
+
+**Any time before that**
+- [ ] Ask 15 to 18 people to be testers, and collect the Google account email of each
+- [ ] In AdMob, under Privacy & messaging, publish the consent message for Europe
+- [ ] Search your country's trademark database for Skedarrow
+
+**15 to 31 January: Play Console**
+- [ ] Buy the account (US$25) and verify your identity (section 6)
+- [ ] Create the app and fill in the store listing and forms (sections 5 and 7)
+- [ ] Set the website in the store listing's contact details to `https://mvamsianil.github.io`, so AdMob can find `app-ads.txt`
+- [ ] Set the privacy policy link: `https://github.com/mvamsianil/SkedArrow/blob/main/PRIVACY.md`
+- [ ] Upload the newest `.aab` from `releases/` and start the closed test: 12 testers for 14 days in a row (section 9)
+
+**After Skedarrow is public on Google Play**
+- [ ] In AdMob, open Apps, Skedarrow, App settings, and add the Google Play page. AdMob then reviews the app
+- [ ] Wait until the app's status changes from "Requires review" to "Ready", then check both ads
+- [ ] Put the Google Play link on the home page in place of "Coming to Google Play"
+
 ## The short version
 
 | Area | Status |
@@ -17,7 +38,7 @@ What's done and what's left before Skedarrow can be published on Google Play.
 | Android 16 update and AAB | Done |
 | Privacy policy | Done, the link has to be entered in Play Console |
 | Store listing | Text and images done, the trademark check is left |
-| Ads | Real ad units are in. Consent message and test device left (section 8) |
+| Ads | Real ad units are in, but no ads show yet: AdMob's app status is "Requires review" (section 8) |
 | Play Console account and forms | To do |
 | Closed test, 12 testers for 14 days | To do, **takes the longest** |
 
@@ -110,12 +131,16 @@ Suggested answers for the app as it is now. Check them again if you add purchase
 
 ## 8. Ads
 
-The game shows an ad after every 5 finished games, and one when a player asks for a new life. Since 3.9.1 release builds use the real ad units. New ones can take a while before they show ads.
+The game shows an ad after every 5 finished games, and one when a player asks for a new life. Since 3.9.1 release builds use the real ad units.
+
+**Status on 2026-12-25:** no ads on the phone. The game asks for them, but Google answers with error 403. The AdMob account is approved, but the app says "Requires review", which is the most likely reason. AdMob reviews an app through its store page, so this waits for the launch. Until then the ad between games is skipped, and points still buy a new life.
 
 - [x] **You** Create an AdMob account, add the app, and create two ad units: a **rewarded** one (new life) and an **interstitial** one (between games)
 - [x] **You** Send the app ID and both ad unit IDs to put in `gradle.properties` (see "Ads" in the README)
-- [ ] **You** In AdMob, under Privacy & messaging, create the consent message for Europe. **Do this first:** without it Google's consent check fails ("no form(s) configured", seen in 3.9.1), and the game doesn't request ads until that check succeeds
-- [ ] **You** Register your phone as a test device in AdMob, and never tap real ads in your own game
+- [ ] **You** In AdMob, under Privacy & messaging, create the consent message for Europe
+- [x] **You** Register your phone as a test device in AdMob (Settings, Test devices). Resetting the advertising ID or opting out of ads personalisation on the phone changes the ID, and it has to be entered again
+- [ ] **You** Never tap real ads in your own game
+- [x] **You** Publish [app-ads.txt](https://mvamsianil.github.io/app-ads.txt), in the `mvamsianil.github.io` repository
 - [ ] **You** Link the app in AdMob to its Google Play page once it's published
 
 ## 9. Testing and launch
