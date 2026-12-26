@@ -16,7 +16,7 @@ class AdBreakTest {
             assertTrue("loaded during the third game", b.near)
             b.gameFinished()
             assertTrue("round $round", b.due)
-            b.shown()
+            b.shown(0)
             assertFalse(b.near)
         }
     }
@@ -26,12 +26,22 @@ class AdBreakTest {
         val b = AdBreak(3)
         b.gameFinished()
         assertTrue(b.due)
-        b.shown()
+        b.shown(0)
         assertEquals("missed ads don't pile up", 0, b.games)
     }
 
     @Test
     fun badStoredValuesAreCorrected() {
         assertEquals(0, AdBreak(-3).games)
+    }
+
+    @Test
+    fun zenAlsoWaitsFiveMinutesAfterTheLastAd() {
+        val b = AdBreak(3, lastShown = 1_000_000)
+        assertFalse(b.dueInZen(1_000_000 + AdBreak.ZEN_GAP_MS - 1))
+        assertTrue(b.dueInZen(1_000_000 + AdBreak.ZEN_GAP_MS))
+        assertTrue("the clock was set back", b.dueInZen(5))
+        assertTrue("no ad yet", AdBreak(3).dueInZen(1_800_000_000_000))
+        assertFalse("too few games", AdBreak(2).dueInZen(1_800_000_000_000))
     }
 }

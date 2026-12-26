@@ -30,17 +30,27 @@
         <item>Skipping a level</item>
         <item>Stuck? Skip the level from the menu. You can have 3 skipped levels at a time.</item>
         <item>Daily puzzle</item>
-        <item>There is a new one every day, with no timer. Missed days stay open, back to the day you installed the game.</item>
+        <item>There is a new one every day, with no timer. Missed days stay open, back to the start of the month in which you installed the game.</item>
+        <item>Trophies</item>
+        <item>Clear 10 daily puzzles in a month for bronze, 20 for silver and all of them for gold. Missed puzzles that you clear later count too. Find your trophies in Modes.</item>
+        <item>Reminder</item>
+        <item>Turn it on in the menu on the home screen. If the daily puzzle is still open, a notification comes at about 8 PM.</item>
+        <item>Zen</item>
+        <item>In Modes. No hearts, no timer and as many hints as you like. New brings another board.</item>
+        <item>Strict</item>
+        <item>In Modes. Super Hard boards where one wrong tap ends the board. 3 wins earn your first free heart, and 5 wins every later one. Losing a board costs no wins.</item>
+        <item>Free hearts</item>
+        <item>Use one when your hearts run out in a level. All hearts come back, you can still earn 3 stars and your win streak goes on. You can hold 3.</item>
         <item>Win streak</item>
-        <item>Each new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Replays and daily puzzles don\'t count. Tap the flame to see your streak.</item>
+        <item>Each new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Replays, daily puzzles and modes don\'t count. Tap the flame to see your streak.</item>
         <item>New lives</item>
-        <item>Out of hearts? Watch an ad or use 10 points. You carry on from the same board with 1 heart, and your win streak goes on. You can do this as often as you need. A level finished that way earns 1 star.</item>
+        <item>Out of hearts? Without a free heart, watch an ad or use 10 points. You carry on from the same board with 1 heart, and your win streak goes on. You can do this as often as you need. A level finished that way earns 1 star.</item>
         <item>Points</item>
         <item>Each daily puzzle gives 1 point the first time you clear it. You can hold up to 20, so use some for a new life to earn more. Tap the points on the home screen or the calendar to see this.</item>
         <item>Themes</item>
         <item>Change the colours in the menu, on the home screen or during a level.</item>
         <item>Ads</item>
-        <item>An ad is shown after every 3 games you finish. The only other ads are the ones you choose to watch for a new life.</item>
+        <item>An ad is shown after every 3 games you finish. In Zen, ads are also at least 5 minutes apart. The only other ads are the ones you choose to watch for a new life.</item>
     </string-array>
 
     <!-- Keep this in step with PRIVACY.md. -->
@@ -52,7 +62,7 @@
         <item>1. About this policy</item>
         <item>This policy explains how the Android game Skedarrow (com.skedarrow.game) handles your information. The game is developed by Vamsi Anil Modali (\"the developer\").</item>
         <item>2. Data stored on your device</item>
-        <item>Your levels, stars, times, points, streaks and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.</item>
+        <item>Your levels, stars, times, points, streaks, trophies and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.</item>
         <item>3. Ads</item>
         <item>The game shows two kinds of ads, both from Google AdMob. One is shown between games, after about every three games you finish. The other is one you can choose to watch for a new life when you run out of hearts. To have an ad ready, the game requests it from Google shortly before it can be needed.</item>
         <item>4. Data collected by Google for ads</item>
@@ -62,7 +72,7 @@
         <item>6. Android backup</item>
         <item>If backup is turned on in Android, Google may keep a copy of your game data in your Google account, or move it to your new phone. You can manage this in your Google and Android settings.</item>
         <item>7. Permissions</item>
-        <item>The game uses vibration for feedback while you play, which you can turn off in the game menu. It uses internet access and the advertising ID only for ads and your ad choices.</item>
+        <item>The game uses vibration for feedback while you play, which you can turn off in the game menu. If you turn on the reminder, it uses notifications for the daily puzzle, and starts with your phone to set the next one. The reminder is made on your device, and nothing is sent for it. It uses internet access and the advertising ID only for ads and your ad choices.</item>
         <item>8. Google Play</item>
         <item>If you install the game from Google Play, Google handles data about the download and how the app performs under its own privacy policy. It may give the developer reports, such as install numbers and crash reports.</item>
         <item>9. Children</item>

@@ -25,13 +25,16 @@ Tap an arrow and it shoots off the board in the direction it points. Paper plane
 From quick Easy boards to Super Extreme ones, packed with blocks and planes and played with a single life. The difficulty is mixed, so you never know what comes next.
 
 A NEW PUZZLE EVERY DAY
-Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the day you installed the game. Each one you clear gives a point.
+Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the start of the month in which you installed the game. Each one you clear gives a point. Clear 10, 20 or all puzzles of a month to win a bronze, silver or gold trophy.
+
+ZEN OR STRICT?
+Zen has no hearts and no timer, just boards to clear. Strict ends the board at the first wrong tap, and your wins earn free hearts for the levels.
 
 KEEP YOUR WIN STREAK
-Clear level after level to build your streak. Out of hearts? Use 10 points or watch an ad to get a new life and carry on from the same board, as often as you need.
+Clear level after level to build your streak. Out of hearts? Use a free heart or 10 points, or watch an ad to get a new life and carry on from the same board, as often as you need.
 
 BEAT YOUR BEST TIME
-Every level is timed, with a personal best for each difficulty.
+Every normal level is timed, with a personal best for each difficulty.
 
 EIGHT THEMES
 Night, Light, Ocean, Forest, Sunset, Candy, Midnight and a colour-blind one.

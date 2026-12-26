@@ -45,23 +45,35 @@ interface BreakAd {
  * Counts finished games up to the next ad: levels and daily puzzles that were cleared, or left after the
  * hearts ran out. If no ad is available when one is due, it stays due until one can be shown.
  */
-class AdBreak(games: Int = 0) {
+class AdBreak(games: Int = 0, lastShown: Long = 0L) {
     companion object {
         /** Finished games between two ads. */
         const val GAMES = 3
+        /** Zen boards can take less than a minute, so there the ads are also this far apart. */
+        const val ZEN_GAP_MS = 5 * 60_000L
     }
 
     var games = games.coerceAtLeast(0)
         private set
 
+    /** When the last ad was shown, in ms since 1970. */
+    var lastShown = lastShown
+        private set
+
     val due get() = games >= GAMES
+
+    /** A [now] before the last ad means the clock was changed, so the gap can't be measured. */
+    fun dueInZen(now: Long) = due && now - lastShown !in 0 until ZEN_GAP_MS
 
     /** True during the game before the ad, when it's time to load it. */
     val near get() = games >= GAMES - 1
 
     fun gameFinished() { games++ }
 
-    fun shown() { games = 0 }
+    fun shown(now: Long) {
+        games = 0
+        lastShown = now
+    }
 }
 
 /**

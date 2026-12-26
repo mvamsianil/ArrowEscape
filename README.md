@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-5.1.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-5.2.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 5.1.0** · [Download the APK](releases/Skedarrow.v5.1.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 5.2.0** · [Download the APK](releases/Skedarrow.v5.2.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -36,10 +36,15 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 | <img src="docs/screenshots/23-night.png" width="240"> | <img src="docs/screenshots/12-path.png" width="240"> |
 | Planes can jump over one piece, blocks need a clear path | Holding an arrow never costs a heart |
 
+| Modes | Strict | Trophies | A new trophy |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/24-modes.png" width="180"> | <img src="docs/screenshots/25-strict.png" width="180"> | <img src="docs/screenshots/26-trophies.png" width="180"> | <img src="docs/screenshots/27-trophy.png" width="180"> |
+| Zen, Strict and trophies | One wrong tap ends the board | One for each month of daily puzzles | Silver takes 20 puzzles in a month |
+
 | How to play | Privacy policy | New life |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/15-how-to-play.png" width="240"> | <img src="docs/screenshots/17-privacy-policy.png" width="240"> | <img src="docs/screenshots/16-new-life.png" width="240"> |
-| In the ⚙ menu. It also explains the difficulty colours | Also in the ⚙ menu, and in [PRIVACY.md](PRIVACY.md) | Watch an ad or use 10 points to carry on from the same board |
+| In the ⚙ menu. It also explains the difficulty colours | Also in the ⚙ menu, and in [PRIVACY.md](PRIVACY.md) | Use a free heart, an ad or 10 points to carry on from the same board |
 
 ### Themes
 
@@ -81,18 +86,23 @@ Tap **Theme** in the ⚙ menu, on the home screen or during a level, to change t
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. Daily puzzles have no timer and no PB. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
-- **Daily puzzle, calendar and streak.** Each date has one of the first 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
+- **Daily puzzle, calendar and streak.** Each date has one of the first 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the start of the month in which you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
+- **Zen.** Boards without hearts, a timer, stars or points. A wrong tap only nudges the piece. Hints are unlimited, there are three sizes, and **New** brings another board at once.
+- **Strict.** Super Hard boards with one heart, no hints and no new lives. 3 wins earn the first free heart, and 5 wins every later one. They don't have to be in a row, and losing a board costs no wins.
+- **Free hearts.** Use one when your hearts run out in a level. All its hearts come back, 3 stars are possible again and the win streak goes on. You can hold 3.
+- **Monthly trophies.** Bronze for 10 daily puzzles in a month, silver for 20 and gold for all of them. Puzzles you clear later count too.
+- **Reminder.** If you turn it on, a notification comes at about 8 PM when the daily puzzle is still open. It names your next goal, such as "2 more puzzles for your silver trophy". After 7 reminders without a visit it stops until you play again.
 - **Help for new players.** Levels 1 and 3 show a tip until you clear them, and **How to play** is in the ⚙ menu.
 - **Win streak.** Every new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Restart, Skip and leaving after your hearts run out warn you first. Replays and daily puzzles don't count. Tap the flame to see what it means, and tap it again to close the message.
 - **New lives.** When you run out of hearts, watch an ad or use 10 points, as often as you need. You carry on from the same board with one heart, and the win streak goes on. A level finished that way earns 1 star.
 - **Points.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. You can hold up to 20, enough for two lives. Tap the balance on the home screen or in the calendar to see how points work.
-- **Ads.** One is shown after every 3 finished games, when you leave the result. A game counts when it's cleared, or left after the hearts run out; daily puzzles count too. The other kind is the one you choose to watch for a new life. The game works offline, and an ad that can't be loaded is shown at the next chance.
+- **Ads.** One is shown after every 3 finished games, when you leave the result. A game counts when it's cleared, or left after the hearts run out; daily puzzles and boards in Modes count too. In Zen the ads are also at least 5 minutes apart. The other kind is the one you choose to watch for a new life. The game works offline, and an ad that can't be loaded is shown at the next chance.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
 - **Eight themes:** Night, Light, Ocean, Forest, Sunset, Candy, Midnight and Colour-blind. An arrow's colour shows its direction. **Theme** in both ⚙ menus changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page. The double arrows jump 500 levels.
 - **Skip a level** you're stuck on, from the ⚙ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
 - **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
-- **Home menu (⚙)** with Sound and Vibration switches, the theme, How to play, the privacy policy and the version. Back on the home screen closes the app.
+- **Home menu (⚙)** with Sound, Vibration and Reminder switches, the theme, How to play, the privacy policy and the version. Back on the home screen closes the app.
 - **In-game menu (⚙),** also with How to play, the privacy policy and the version:
   - **Mute / Unmute** turns all sound effects off or on. The label shows the action you can take. The setting is saved.
   - **Vibration: On / Off** turns vibration off or on. The setting is saved.
@@ -164,7 +174,7 @@ From level 501 to 5000, every 25 levels hold 2 Easy, 5 Medium, 5 Hard, 6 Super H
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 36 (Android 16) |
 | Build | Gradle 8.11.1, Android Gradle Plugin 8.10.1 |
-| Tests | JUnit 4: level generator, daily puzzle, zoom, theme contrast, win streak, saved games and timer (`app/src/test`) |
+| Tests | JUnit 4: level generator, modes, trophies, reminder, daily puzzle, zoom, theme contrast, win streak, saved games and timer (`app/src/test`) |
 | APK size | ~2.8 MB, mostly the ad library |
 
 ## Project structure
@@ -178,6 +188,8 @@ app/src/main/
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
 │   ├── BoardCamera.kt    # Fits, zooms and moves the board
 │   ├── Daily.kt          # Puzzle of the day, cleared dates and streaks
+│   ├── Modes.kt         # Zen and Strict boards, free hearts, trophies, time per piece
+│   ├── Reminder.kt       # Notification for the daily puzzle at 8 PM
 │   ├── Theme.kt          # Colour themes
 │   ├── InfoDialog.kt     # How to play and privacy policy pages
 │   ├── GameAds.kt        # The AdMob ads: for a new life, and between games
@@ -201,13 +213,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v5.1.0.apk`](releases/Skedarrow.v5.1.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v5.2.0.apk`](releases/Skedarrow.v5.2.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v5.1.0.apk
+adb install releases/Skedarrow.v5.2.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -291,8 +303,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `5.1.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `31` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `5.2.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `33` |
 | Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -300,11 +312,13 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Fill, traps and candidates per tier | `LevelGenerator.spec()` in `Board.kt` | — |
 | Points per daily puzzle, price of a life, most points | `Daily.kt` | 1, 10, 20 |
 | Finished games between ads | `AdBreak.GAMES` in `GameAds.kt` | 3 |
+| Strict wins per free heart, most hearts, puzzles per trophy | `FreeHearts` and `Trophy` in `Modes.kt` | 3, then 5; 3; 10, 20, all |
+| Time of the reminder | `Reminder.HOUR` in `Reminder.kt` | 8 PM |
 | AdMob IDs | `gradle.properties` | Skedarrow's own. Empty shows test ads |
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `daily_first` (install day, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level on screen when the app was left), `level_game_<level>` (level left for the main menu), `daily_game_<day>` (daily puzzle in progress), `daily_open` (daily puzzle on screen when the app was left), `points`, `win_streak`, `win_best`, `ad_games` (finished games since the last ad).
+Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `pace_<difficulty>` (ms per piece of the last 10 timed wins, for a later Timer mode), `zen_size`, `zen_<size>` and `strict` (next board), `strict_wins`, `free_hearts`, `free_hearts_earned`, `reminder`, `reminder_asked`, `reminder_last`, `reminder_ignored`, `ad_shown` (time of the last ad between games), `daily_first` (first day in the calendar, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level on screen when the app was left), `level_game_<level>` (level left for the main menu), `daily_game_<day>` (daily puzzle in progress), `daily_open` (daily puzzle on screen when the app was left), `points`, `win_streak`, `win_best`, `ad_games` (finished games since the last ad).
 
 ---
 
@@ -331,6 +345,17 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 5.2.0 (2026-12-26)
+- **Modes,** a new button on the home screen. Normal levels and your progress stay as they are.
+- **Zen:** no hearts, no timer and unlimited hints, in three sizes. The boards never run out.
+- **Strict:** Super Hard boards where one wrong tap ends the board. 3 wins earn your first free heart, and 5 wins every later one, in total and not in a row.
+- **Free hearts** give back all hearts when they run out in a level, and 3 stars are possible again.
+- **Monthly trophies** for daily puzzles: bronze for 10, silver for 20 and gold for the whole month. Puzzles you cleared before count, and so do the ones you clear later.
+- **A reminder at 8 PM** if the daily puzzle is still open. It's off until you turn it on.
+- **The calendar opens the whole month in which you installed the game,** so the first month can have a gold trophy too.
+- The game keeps your time per piece for the last 10 wins of each difficulty, for a Timer mode later.
+- The privacy policy explains the reminder.
 
 ### 5.1.0 (2026-12-26)
 - **Themes are in the ⚙ menu now,** on the home screen and during a level. The menu stays open while you try them.

@@ -99,8 +99,12 @@ enum class Tier(
     SUPER_EXTREME("Super Extreme", 30, 15, 19, 1, 1);
 
     companion object {
-        /** [level] can also be a [Daily] puzzle. */
-        fun of(level: Int): Tier = if (level < 0) Daily.tier(Daily.day(level)) else LevelPlan.tier(level)
+        /** [level] can also be a [Daily] puzzle or a board of the [Modes]. */
+        fun of(level: Int): Tier = when {
+            level < 0 -> Daily.tier(Daily.day(level))
+            Modes.isMode(level) -> Modes.tier(level)
+            else -> LevelPlan.tier(level)
+        }
     }
 }
 
@@ -404,7 +408,7 @@ object LevelGenerator {
 
     private fun spec(level: Int): Spec {
         val tier = Tier.of(level)
-        val p = LevelPlan.progress(level)
+        val p = if (Modes.isMode(level)) Modes.PROGRESS else LevelPlan.progress(level)
         fun ramp(from: Double, to: Double) = from + (to - from) * p
         fun spec(fill: Double, trap: Double, candidates: Int, safe: Int, planes: Double) =
             Spec(tier.cols, tier.rows, fill, trap, candidates, safe, if (level < PLANES_FROM) 0.0 else planes)
@@ -439,13 +443,14 @@ object LevelGenerator {
      * Several candidate boards are built. The one kept has few safe moves, at the start and per round after
      * that, and can't simply be cleared from the outside in.
      *
-     * A negative [level] is a [Daily] puzzle, which is the same board as one of the first [LevelPlan.CORE] levels.
+     * A negative [level] is a [Daily] puzzle, which is the same board as one of the first [LevelPlan.CORE] levels. The boards of
+     * the [Modes] have numbers above [TOTAL_LEVELS].
      *
      * Only use arithmetic that gives the same result on every device here, so no sin, cos or pow.
      */
     fun generate(level: Int): Board {
         if (level < 0) return generate(Daily.puzzle(Daily.day(level)))
-        require(level in 1..TOTAL_LEVELS) { "No level $level" }
+        require(level in 1..TOTAL_LEVELS || Modes.isMode(level)) { "No level $level" }
         val rnd = Random(level * 7919L + 104729L)
         val spec = spec(level)
         val layout = layout(level)
