@@ -4,7 +4,7 @@ package com.skedarrow.game
  * A level in progress, stored so it survives Android closing the app. The remaining arrows are
  * stored themselves, so a save still works if an update changes the level generator.
  *
- * Each arrow is its id, column, row and direction. One of several cells also has its [Arrow.steps], a digit each.
+ * Each arrow is its id, column, row and direction, and a 1 if it is a paper plane.
  */
 class SavedGame(
     /** Level number, or minus the day for a [Daily] puzzle. */
@@ -27,15 +27,17 @@ class SavedGame(
             elapsed, if (boughtLife) 1 else 0
         ).joinToString(",")
         val arrows = board.arrows().joinToString(";") { a ->
-            "${a.id},${a.x},${a.y},${a.dir.ordinal}" + if (a.steps.isEmpty()) "" else a.steps.joinToString("", ",") { "${it.ordinal}" }
+            "${a.id},${a.x},${a.y},${a.dir.ordinal}" + if (a.plane) ",1" else ""
         }
         return "$header|$arrows"
     }
 
     companion object {
         const val NO_TIME = -1L
-        private const val FORMAT = 3
-        /** Used up to v3.9.1, when all arrows had one cell. A time on those boards can't be compared with the new ones. */
+        private const val FORMAT = 4
+        /** Used from v4.0.0 to v4.1.3. Boards with long arrows can't be loaded any more. */
+        private const val FORMAT_LONG = 3
+        /** Used up to v3.9.1. A time on older boards can't be compared with the new ones. */
         private const val FORMAT_SMALL = 2
         /** Used up to v2.2.0: the same without the time. */
         private const val FORMAT_UNTIMED = 1
@@ -47,7 +49,7 @@ class SavedGame(
             val fields = header.split(",")
             val h = fields.take(10).map { it.toInt() }
             val elapsed = when (h[0]) {
-                FORMAT, FORMAT_SMALL -> fields[10].toLong()
+                FORMAT, FORMAT_LONG, FORMAT_SMALL -> fields[10].toLong()
                 FORMAT_UNTIMED -> NO_TIME
                 else -> return null
             }
@@ -58,11 +60,9 @@ class SavedGame(
             if (body.isNotEmpty()) for (part in body.split(";")) {
                 val values = part.split(",")
                 val (id, x, y, dir) = values.take(4).map { it.toInt() }
-                val steps = values.getOrNull(4).orEmpty().map { Dir.entries[it.digitToInt()] }
-                val arrow = Arrow(id, x, y, Dir.entries[dir], steps)
-                require(arrow.cells.toSet().size == arrow.length)
-                board.place(arrow) // checks that there is room
-                require(board.blocker(arrow) !== arrow)
+                val plane = values.size > 4
+                require(!plane || (h[0] == FORMAT && values.size == 5 && values[4] == "1"))
+                board.place(Arrow(id, x, y, Dir.entries[dir], plane)) // checks that there is room
             }
             // Saves from 3.8.0 end with one more field, the number of ads watched. It's no longer needed.
             SavedGame(h[1], h[2], h[3], h[4], if (h[0] == FORMAT) elapsed else NO_TIME, Difficulty(h[5], h[6], h[7]), board, fields.getOrNull(11) == "1")

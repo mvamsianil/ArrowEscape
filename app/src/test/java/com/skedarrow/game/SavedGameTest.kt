@@ -29,7 +29,7 @@ class SavedGameTest {
         assertEquals(false, SavedGame.decode("2,1,3,3,-1,3,3,8,4,4,500|", 3)!!.boughtLife)
     }
 
-    private fun cells(b: Board) = b.arrows().map { listOf(it.id, it.x, it.y, it.dir.ordinal, it.steps) }
+    private fun cells(b: Board) = b.arrows().map { listOf(it.id, it.x, it.y, it.dir.ordinal, it.plane) }
 
     @Test
     fun roundTripKeepsAHalfPlayedLevel() {
@@ -74,17 +74,25 @@ class SavedGameTest {
     fun savesWithSmallArrowsStillLoad() {
         val saved = SavedGame.decode("2,13,2,3,-1,10,19,48,7,9,5000,0|35,0,0,0;43,1,0,0", 3)!!
         assertEquals(2, saved.board.count)
-        assertEquals(listOf(1, 1), saved.board.arrows().map { it.length })
+        assertEquals(SavedGame.NO_TIME, saved.elapsed)
+    }
+
+    /** From 4.0.0 to 4.1.3. Boards without long arrows still load. */
+    @Test
+    fun savesWithLongArrowsAreDropped() {
+        assertNull(SavedGame.decode("3,13,2,3,-1,1,1,1,6,6,5000,0|0,3,2,3,220", 3))
+        val saved = SavedGame.decode("3,13,2,3,-1,1,1,1,6,6,5000,0|0,3,2,3", 3)!!
+        assertEquals(1, saved.board.count)
         assertEquals(SavedGame.NO_TIME, saved.elapsed)
     }
 
     @Test
-    fun bentArrowsSurviveSaving() {
+    fun planesSurviveSaving() {
         val board = Board(6, 6)
-        board.place(Arrow(0, 3, 2, Dir.RIGHT, listOf(Dir.LEFT, Dir.LEFT, Dir.DOWN)))
+        board.place(Arrow(0, 3, 2, Dir.RIGHT, plane = true))
+        board.place(Arrow(1, 4, 2, Dir.LEFT))
         val saved = SavedGame.decode(SavedGame(1, 3, 3, -1, 5_000, Difficulty(1, 1, 1), board).encode(), 3)!!
         assertEquals(cells(board), cells(saved.board))
-        assertEquals(0, saved.board[1, 3]!!.id)
         assertEquals(5_000, saved.elapsed)
     }
 
@@ -100,10 +108,8 @@ class SavedGameTest {
             "1,1,3,3,-1,3,3,8,4,4|0,9,9,0",   // off the board
             "1,1,3,3,-1,3,3,8,4,4|0,1,1,7",   // no such direction
             "1,1,3,3,-1,3,3,8,4,4|0,1,1",     // missing field
-            "3,1,3,3,-1,3,3,8,4,4,5|0,0,1,3,2",   // the body leaves the board
-            "3,1,3,3,-1,3,3,8,4,4,5|0,1,1,3,23",  // the body crosses itself
-            "3,1,3,3,-1,3,3,8,4,4,5|0,1,1,3,3",   // in its own way
-            "3,1,3,3,-1,3,3,8,4,4,5|0,1,1,3,9",   // no such step
+            "4,1,3,3,-1,3,3,8,4,4,5|0,1,1,3,2",   // no such kind of piece
+            "4,1,3,3,-1,3,3,8,4,4,5|0,1,1,3,1,1", // too many fields
             "1,1,3,3,-1,3,3,8,4,4|0,1,1,0;1,1,1,0" // two arrows on one cell
         )
         for (s in bad) assertNull("accepted: $s", SavedGame.decode(s, 3))

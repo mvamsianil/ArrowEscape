@@ -10,7 +10,7 @@ class DailyTest {
 
     private val start = LocalDate.of(2026, 12, 21).toEpochDay() // a Monday
 
-    private fun print(b: Board) = b.arrows().joinToString { "${it.x},${it.y},${it.dir},${it.steps}" }
+    private fun print(b: Board) = b.arrows().joinToString { "${it.x},${it.y},${it.dir},${it.plane}" }
 
     @Test
     fun everyPuzzleIsOneOfTheLevels() {

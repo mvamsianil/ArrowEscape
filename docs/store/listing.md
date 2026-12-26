@@ -19,10 +19,10 @@ Find the clear path and tap arrows off the board. 5,000 levels, plays offline.
 ```
 Every arrow wants to fly. But only if its path is clear.
 
-Tap an arrow and it shoots off the board in the direction it points. Long and bent arrows slither out like snakes, following their head. If another arrow is in the way, you lose a heart. Find the right order, clear the board and earn three stars.
+Tap an arrow and it shoots off the board in the direction it points. Paper planes can even jump over a piece in their way. If another arrow is in the way, you lose a heart. Find the right order, clear the board and earn three stars.
 
 5,000 LEVELS, SIX DIFFICULTIES
-From quick Easy boards to Super Extreme ones, packed with snaking arrows and played with a single life. The difficulty is mixed, so you never know what comes next.
+From quick Easy boards to Super Extreme ones, packed with blocks and planes and played with a single life. The difficulty is mixed, so you never know what comes next.
 
 A NEW PUZZLE EVERY DAY
 Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the day you installed the game. Each one you clear gives a point.

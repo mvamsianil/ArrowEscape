@@ -11,8 +11,8 @@ import kotlin.streams.toList
 class LevelGeneratorTest {
 
     private companion object {
-        /** Taken from version 4.0.0. */
-        const val CORE_HASH = -1843423052
+        /** Taken from version 5.0.0. */
+        const val CORE_HASH = -1751122314
 
         /** Every level's board, built once on all processor cores. Index 0 is level 1. */
         val boards: List<Board> by lazy {
@@ -28,7 +28,7 @@ class LevelGeneratorTest {
     }
 
     private fun fingerprint(b: Board) =
-        b.arrows().sortedBy { it.y * b.cols + it.x }.joinToString { "${it.x},${it.y},${it.dir},${it.steps}" }
+        b.arrows().sortedBy { it.y * b.cols + it.x }.joinToString { "${it.x},${it.y},${it.dir},${it.plane}" }
 
     private val all = 1..LevelGenerator.TOTAL_LEVELS
     private fun levelsOf(t: Tier) = all.filter { Tier.of(it) == t }
@@ -112,7 +112,7 @@ class LevelGeneratorTest {
 
     @Test
     fun tiersHaveTheRightSizeAndHearts() {
-        assertEquals(listOf(7 to 7, 9 to 10, 11 to 13, 13 to 16, 15 to 19, 17 to 22), Tier.entries.map { it.cols to it.rows })
+        assertEquals(listOf(7 to 7, 8 to 9, 10 to 11, 12 to 14, 14 to 17, 15 to 19), Tier.entries.map { it.cols to it.rows })
         assertEquals(listOf(3, 3, 3, 3, 1, 1), Tier.entries.map { it.hearts })
         for (level in sample) {
             val b = boards[level - 1]
@@ -146,32 +146,47 @@ class LevelGeneratorTest {
         }
     }
 
-    /** Which arrows each tier has: single cells, then straight ones, then L shapes, then snakes. */
+    /** Every board has planes from level 3 on, and they are a small part of it. */
     @Test
-    fun tiersHaveTheRightArrows() {
-        val longest = mapOf(Tier.EASY to 1, Tier.MEDIUM to 3, Tier.HARD to 4, Tier.SUPER_HARD to 5, Tier.EXTREME to 12, Tier.SUPER_EXTREME to 12)
-        val corners = mapOf(Tier.EASY to 0, Tier.MEDIUM to 0, Tier.HARD to 1, Tier.SUPER_HARD to 1, Tier.EXTREME to 4, Tier.SUPER_EXTREME to 5)
-        for (tier in Tier.entries) {
-            val arrows = levelsOf(tier).flatMap { boards[it - 1].arrows() }
-            assertEquals(tier.label, longest[tier], arrows.maxOf { it.length })
-            assertEquals(tier.label, corners[tier], arrows.maxOf { it.bends })
+    fun planesAreASpecialPiece() {
+        for (level in all) {
+            val arrows = boards[level - 1].arrows()
+            val planes = arrows.count { it.plane }
+            if (level < LevelGenerator.PLANES_FROM) assertEquals("level $level", 0, planes)
+            else assertTrue("level $level has $planes planes of ${arrows.size}", planes >= 1 && planes <= arrows.size * 0.2)
         }
     }
 
-    /** No arrow may wait for itself, and the cell behind a head is always its neck. */
+    /** From Medium on, nearly no board can be cleared without jumping. */
     @Test
-    fun arrowsAreWellFormed() {
-        for (b in boards) for (a in b.arrows()) {
-            assertEquals(a.length, a.cells.toSet().size)
-            assertTrue(a.steps.isEmpty() || a.steps[0] == a.dir.opposite)
-            var x = a.x + a.dir.dx
-            var y = a.y + a.dir.dy
-            while (b.inside(x, y)) {
-                assertTrue("in its own way", b[x, y] !== a)
-                x += a.dir.dx
-                y += a.dir.dy
+    fun jumpsAreNeeded() {
+        for (tier in Tier.entries) {
+            val levels = levelsOf(tier).filter { it >= LevelGenerator.PLANES_FROM }
+            val stuck = levels.count { level ->
+                val b = boards[level - 1]
+                Board(b.cols, b.rows).also { c -> b.arrows().forEach { c.place(Arrow(it.id, it.x, it.y, it.dir)) } }.analyze() == null
             }
+            println("$tier can't be cleared without jumping: $stuck of ${levels.size}")
+            if (tier != Tier.EASY) assertTrue("$tier: $stuck of ${levels.size}", stuck > levels.size * 0.9)
         }
+    }
+
+    @Test
+    fun planesJumpOverOnePieceOnly() {
+        val b = Board(5, 1)
+        val plane = Arrow(0, 0, 0, Dir.RIGHT, plane = true)
+        val facing = Arrow(1, 2, 0, Dir.LEFT)
+        val last = Arrow(2, 4, 0, Dir.RIGHT)
+        listOf(plane, facing, last).forEach(b::place)
+        assertEquals(last, b.blocker(plane))
+        assertEquals(plane, b.blocker(facing))
+        b.remove(last)
+        assertEquals(null, b.blocker(plane))
+        assertEquals(Difficulty(rounds = 2, freeAtStart = 1, arrows = 2), b.analyze())
+        // Two blocks that point at each other are stuck.
+        b.remove(plane)
+        b.place(Arrow(0, 0, 0, Dir.RIGHT))
+        assertEquals(null, b.analyze())
     }
 
     /** Up to 3.9.1 this was 0.7 on Medium and 0.85 on Extreme, so every board could be peeled like an onion. */
