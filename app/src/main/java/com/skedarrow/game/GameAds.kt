@@ -10,8 +10,8 @@ import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
-import com.google.android.gms.ads.rewarded.RewardedAd
-import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -48,7 +48,7 @@ interface BreakAd {
 class AdBreak(games: Int = 0) {
     companion object {
         /** Finished games between two ads. */
-        const val GAMES = 5
+        const val GAMES = 3
     }
 
     var games = games.coerceAtLeast(0)
@@ -65,7 +65,9 @@ class AdBreak(games: Int = 0) {
 }
 
 /**
- * The ads from AdMob: a rewarded one for a new life and an interstitial between games. Each is only
+ * The ads from AdMob: a rewarded interstitial for a new life and an interstitial between games. The ad units in
+ * AdMob must have these formats. A rewarded interstitial also needs a screen before it that names the reward and lets
+ * the player skip the ad, which is the popup when the hearts run out. Each is only
  * requested shortly before it can be needed. [onChange] is called on the main thread when [status] changes.
  */
 class AdMobAds(private val activity: Activity, private val onChange: () -> Unit) : LifeAd, BreakAd {
@@ -85,7 +87,7 @@ class AdMobAds(private val activity: Activity, private val onChange: () -> Unit)
 
     private var wanted = false
     private var loading = false
-    private var ad: RewardedAd? = null
+    private var ad: RewardedInterstitialAd? = null
     private var loadedAt = 0L
 
     private var breakWanted = false
@@ -166,8 +168,8 @@ class AdMobAds(private val activity: Activity, private val onChange: () -> Unit)
         if (loading || ad != null || activity.isDestroyed || !consent.canRequestAds()) return
         loading = true
         withSdk {
-            RewardedAd.load(activity, activity.getString(R.string.ad_unit), AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
-                override fun onAdLoaded(loaded: RewardedAd) {
+            RewardedInterstitialAd.load(activity, activity.getString(R.string.ad_unit), AdRequest.Builder().build(), object : RewardedInterstitialAdLoadCallback() {
+                override fun onAdLoaded(loaded: RewardedInterstitialAd) {
                     loading = false
                     ad = loaded
                     loadedAt = SystemClock.elapsedRealtime()

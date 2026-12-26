@@ -42,7 +42,7 @@ MADE TO BE COMFORTABLE
 • Turn sound and vibration off separately
 
 NO STRINGS ATTACHED
-No purchases. No account. You can play offline. Close the game at any time and carry on where you left off. The game is free and shows an ad after every five games.
+No purchases. No account. You can play offline. Close the game at any time and carry on where you left off. The game is free and shows an ad after every three games.
 
 Find the clear path. Let it fly.
 ```

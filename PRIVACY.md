@@ -1,6 +1,6 @@
 # Skedarrow Privacy Policy
 
-**Last updated:** 25 December 2026  
+**Last updated:** 26 December 2026  
 **App:** Skedarrow for Android (`com.skedarrow.game`)  
 **Developer:** Vamsi Anil Modali  
 **Contact:** [mvamsianil@gmail.com](mailto:mvamsianil@gmail.com)
@@ -17,7 +17,7 @@ Your levels, stars, times, points, streaks and settings are saved on your device
 
 ## 3. Ads
 
-The game shows two kinds of ads, both from Google AdMob. One is shown between games, after about every five games you finish. The other is one you can choose to watch for a new life when you run out of hearts. To have an ad ready, the game requests it from Google shortly before it can be needed.
+The game shows two kinds of ads, both from Google AdMob. One is shown between games, after about every three games you finish. The other is one you can choose to watch for a new life when you run out of hearts. To have an ad ready, the game requests it from Google shortly before it can be needed.
 
 ## 4. Data collected by Google for ads
 

@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-4.1.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-4.1.1-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 4.1.0** · [Download the APK](releases/Skedarrow.v4.1.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 4.1.1** · [Download the APK](releases/Skedarrow.v4.1.1.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -74,7 +74,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 - **Win streak.** Every new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Restart, Skip and leaving after your hearts run out warn you first. Replays and daily puzzles don't count. Tap the flame to see what it means.
 - **New lives.** When you run out of hearts, watch an ad or use 10 points, as often as you need. You carry on from the same board with one heart, and the win streak goes on. A level finished that way earns 1 star.
 - **Points.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. You can hold up to 20, enough for two lives. Hold the balance on the home screen or in the calendar to see how points work.
-- **Ads.** One is shown after every 5 finished games, when you leave the result. A game counts when it's cleared, or left after the hearts run out; daily puzzles count too. The other kind is the one you choose to watch for a new life. The game works offline, and an ad that can't be loaded is shown at the next chance.
+- **Ads.** One is shown after every 3 finished games, when you leave the result. A game counts when it's cleared, or left after the hearts run out; daily puzzles count too. The other kind is the one you choose to watch for a new life. The game works offline, and an ad that can't be loaded is shown at the next chance.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
 - **Eight themes:** Night, Light, Ocean, Forest, Sunset, Candy, Midnight and Colour-blind. An arrow's colour shows its direction. The button at the top of the home screen changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page. The double arrows jump 500 levels.
@@ -187,13 +187,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v4.1.0.apk`](releases/Skedarrow.v4.1.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v4.1.1.apk`](releases/Skedarrow.v4.1.1.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v4.1.0.apk
+adb install releases/Skedarrow.v4.1.1.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -214,7 +214,7 @@ adb install releases/Skedarrow.v4.1.0.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v4.1.0.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v4.1.1.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -225,7 +225,7 @@ export JAVA_HOME=/path/to/jdk-21
 
 ### Ads
 
-Release builds show real ads with the IDs in `gradle.properties`. If you build your own version, replace them: without IDs every build shows Google's test ads, which earn nothing. Create the app, a **rewarded** ad unit (new life) and an **interstitial** ad unit (between games) in [AdMob](https://admob.google.com) and put the three IDs in `gradle.properties`:
+Release builds show real ads with the IDs in `gradle.properties`. If you build your own version, replace them: without IDs every build shows Google's test ads, which earn nothing. Create the app, a **rewarded interstitial** ad unit (new life, not the plain rewarded format) and an **interstitial** ad unit (between games) in [AdMob](https://admob.google.com) and put the three IDs in `gradle.properties`:
 
 ```
 admobAppId=ca-app-pub-...~...
@@ -277,15 +277,15 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `27` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.1` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `28` |
 | Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Order of the tiers | `LevelPlan` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Fill, traps and candidates per tier | `LevelGenerator.spec()` in `Board.kt` | — |
 | Points per daily puzzle, price of a life, most points | `Daily.kt` | 1, 10, 20 |
-| Finished games between ads | `AdBreak.GAMES` in `GameAds.kt` | 5 |
+| Finished games between ads | `AdBreak.GAMES` in `GameAds.kt` | 3 |
 | AdMob IDs | `gradle.properties` | Skedarrow's own. Empty shows test ads |
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
@@ -317,6 +317,10 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 4.1.1 (2026-12-26)
+- **"Watch an ad" for a new life works again.** The game asked for a rewarded ad, but the ad unit in AdMob is a rewarded interstitial, so Google refused every request. It now asks for the right format, from a new ad unit.
+- **An ad after every 3 finished games** instead of 5. It still only comes when you leave the result, never during a level.
 
 ### 4.1.0 (2026-12-26)
 - **Arrows without blocks.** Each arrow is drawn in the colour of its direction, straight on the board.

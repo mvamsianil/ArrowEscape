@@ -38,12 +38,12 @@
         <item>Points</item>
         <item>Each daily puzzle gives 1 point the first time you clear it. You can hold up to 20, so use some for a new life to earn more. Hold the points on the home screen or the calendar to see this.</item>
         <item>Ads</item>
-        <item>An ad is shown after every 5 games you finish. The only other ads are the ones you choose to watch for a new life.</item>
+        <item>An ad is shown after every 3 games you finish. The only other ads are the ones you choose to watch for a new life.</item>
     </string-array>
 
     <!-- Keep this in step with PRIVACY.md. -->
     <string name="privacy_title">Privacy Policy</string>
-    <string name="privacy_subtitle">Skedarrow  \u00B7  Last updated 25 December 2026</string>
+    <string name="privacy_subtitle">Skedarrow  \u00B7  Last updated 26 December 2026</string>
     <string name="privacy_summary">Skedarrow needs no account and doesn\'t ask for your name or contact details. It shows ads between games, and one you can choose to watch for a new life. Google provides these ads and collects some data to show them.</string>
     <string name="ad_choices">Change my ad choices</string>
     <string-array name="privacy_sections">
@@ -52,7 +52,7 @@
         <item>2. Data stored on your device</item>
         <item>Your levels, stars, times, points, streaks and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.</item>
         <item>3. Ads</item>
-        <item>The game shows two kinds of ads, both from Google AdMob. One is shown between games, after about every five games you finish. The other is one you can choose to watch for a new life when you run out of hearts. To have an ad ready, the game requests it from Google shortly before it can be needed.</item>
+        <item>The game shows two kinds of ads, both from Google AdMob. One is shown between games, after about every three games you finish. The other is one you can choose to watch for a new life when you run out of hearts. To have an ad ready, the game requests it from Google shortly before it can be needed.</item>
         <item>4. Data collected by Google for ads</item>
         <item>Google\'s ad software may collect and share your IP address, which can show your approximate location, device identifiers such as the advertising ID, how you interact with the app and its ads, and diagnostic information such as crash logs. It is used for advertising, analytics and fraud prevention. The data is encrypted while it is sent. See how Google uses it: https://policies.google.com/technologies/partner-sites</item>
         <item>5. Your ad choices</item>
