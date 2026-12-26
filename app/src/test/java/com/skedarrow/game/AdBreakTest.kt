@@ -8,12 +8,12 @@ import org.junit.Test
 class AdBreakTest {
 
     @Test
-    fun anAdIsDueAfterEveryFiveGames() {
+    fun anAdIsDueAfterEveryThreeGames() {
         val b = AdBreak()
         repeat(3) { round ->
-            repeat(4) { b.gameFinished() }
+            repeat(2) { b.gameFinished() }
             assertFalse("round $round", b.due)
-            assertTrue("loaded during the fifth game", b.near)
+            assertTrue("loaded during the third game", b.near)
             b.gameFinished()
             assertTrue("round $round", b.due)
             b.shown()
@@ -23,7 +23,7 @@ class AdBreakTest {
 
     @Test
     fun withoutAnAdItStaysDue() {
-        val b = AdBreak(5)
+        val b = AdBreak(3)
         b.gameFinished()
         assertTrue(b.due)
         b.shown()

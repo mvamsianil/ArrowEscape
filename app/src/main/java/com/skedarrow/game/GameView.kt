@@ -126,7 +126,7 @@ class GameView(context: Context) : View(context) {
         /** How much bigger than [arrowPath] arrows are drawn. */
         const val HEAD = 1.35f
         /** Thickness of an arrow's body in cells, the same as the shaft of [arrowPath] with its outline. */
-        const val SHAFT = 0.19f * HEAD
+        const val SHAFT = 0.13f * HEAD
 
         /** Middle of the title on the home screen, as a share of the height. */
         const val TITLE_Y = 0.3f
@@ -386,8 +386,8 @@ class GameView(context: Context) : View(context) {
 
     /** Right-pointing arrow in a 100×100 box centred on the origin. */
     private val arrowPath = Path().apply {
-        moveTo(-26f, -7f); lineTo(4f, -7f); lineTo(4f, -20f); lineTo(27f, 0f)
-        lineTo(4f, 20f); lineTo(4f, 7f); lineTo(-26f, 7f); close()
+        moveTo(-26f, -4f); lineTo(4f, -4f); lineTo(4f, -17f); lineTo(27f, 0f)
+        lineTo(4f, 17f); lineTo(4f, 4f); lineTo(-26f, 4f); close()
     }
 
     private val a11y = GameAccessibility(this, ::a11yItems, ::handleTap)

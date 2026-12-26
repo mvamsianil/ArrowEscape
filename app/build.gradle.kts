@@ -6,8 +6,8 @@ plugins {
 }
 
 // Semantic version: bump MAJOR / MINOR / PATCH on every commit, and versionCode with it.
-val appVersion = "4.1.0"
-val appVersionCode = 27
+val appVersion = "4.1.2"
+val appVersionCode = 29
 
 // The release key lives outside the project, so it can't end up on GitHub. See "Release signing" in the README.
 val signingDir = File(System.getProperty("user.home"), ".flyarrow")
@@ -18,7 +18,7 @@ val canSign = signing.containsKey("storeFile")
 
 // Google's public test IDs. They only show test ads and earn nothing.
 val testAdApp = "ca-app-pub-3940256099942544~3347511713"
-val testAdUnit = "ca-app-pub-3940256099942544/5224354917"
+val testAdUnit = "ca-app-pub-3940256099942544/5354046379"
 val testBreakUnit = "ca-app-pub-3940256099942544/1033173712"
 // The real IDs come from gradle.properties. Without them release builds show test ads too.
 val adApp = providers.gradleProperty("admobAppId").orNull?.takeIf { it.isNotBlank() } ?: testAdApp

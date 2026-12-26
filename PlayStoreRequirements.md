@@ -2,7 +2,7 @@
 
 What's done and what's left before Skedarrow can be published on Google Play.
 
-**App ID:** `com.skedarrow.game` · **Current version:** 4.1.0 · **Last checked:** 2026-12-26
+**App ID:** `com.skedarrow.game` · **Current version:** 4.1.2 · **Last checked:** 2026-12-26
 
 - `[x]` done, `[ ]` to do
 - **You** = only the account owner can do it. **Dev** = work in this project.
@@ -38,7 +38,7 @@ Saved on 2026-12-25. The Play Console account is planned for **15 to 31 January 
 | Android 16 update and AAB | Done |
 | Privacy policy | Done, the link has to be entered in Play Console |
 | Store listing | Text and images done, the trademark check is left |
-| Ads | Real ad units are in, but no ads show yet: AdMob's app status is "Requires review" (section 8) |
+| Ads | Real ad units are in. AdMob's app status was "Requires review" on 2026-12-25 (section 8) |
 | Play Console account and forms | To do |
 | Closed test, 12 testers for 14 days | To do, **takes the longest** |
 
@@ -62,7 +62,7 @@ Saved on 2026-12-25. The Play Console account is planned for **15 to 31 January 
 - [x] **Dev** Target Android 16 (API 36). Google Play has required it for new apps [since 31 August 2026][target]
 - [x] **Dev** Update the build tools as needed for API 36, and install the Android 16 SDK platform
 - [x] **Dev** Test again with the Android 16 rules: back button, full screen, large screens (on an Android 17 emulator)
-- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v4.1.0-release.aab`
+- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v4.1.2-release.aab`
 - [x] Version code goes up with every release
 - [x] Release build is minified and not debuggable
 
@@ -131,11 +131,11 @@ Suggested answers for the app as it is now. Check them again if you add purchase
 
 ## 8. Ads
 
-The game shows an ad after every 5 finished games, and one when a player asks for a new life. Since 3.9.1 release builds use the real ad units.
+The game shows an ad after every 3 finished games, and one when a player asks for a new life. Since 3.9.1 release builds use the real ad units.
 
-**Status on 2026-12-25:** no ads on the phone. The game asks for them, but Google answers with error 403. The AdMob account is approved, but the app says "Requires review", which is the most likely reason. AdMob reviews an app through its store page, so this waits for the launch. Until then the ad between games is skipped, and points still buy a new life.
+**Status on 2026-12-26:** the ad between games loads. The ad for a new life failed up to 4.1.0, because the game asked for the format "Rewarded" and the ad unit is a "Rewarded interstitial". 4.1.1 asks for the right format, from the new unit "New Life". Phones registered as test devices get test ads from the real units, which is intended. AdMob still has to review the app through its store page, so ads for other players may be limited until the launch.
 
-- [x] **You** Create an AdMob account, add the app, and create two ad units: a **rewarded** one (new life) and an **interstitial** one (between games)
+- [x] **You** Create an AdMob account, add the app, and create two ad units: a **rewarded interstitial** one (new life) and an **interstitial** one (between games)
 - [x] **You** Send the app ID and both ad unit IDs to put in `gradle.properties` (see "Ads" in the README)
 - [ ] **You** In AdMob, under Privacy & messaging, create the consent message for Europe
 - [x] **You** Register your phone as a test device in AdMob (Settings, Test devices). Resetting the advertising ID or opting out of ads personalisation on the phone changes the ID, and it has to be entered again
