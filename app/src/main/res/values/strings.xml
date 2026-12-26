@@ -9,12 +9,16 @@
     <string-array name="help_sections">
         <item>Tap an arrow</item>
         <item>It flies the way it points, if nothing is in its way.</item>
+        <item>Long and bent arrows</item>
+        <item>They move like a snake. The body follows the head, so only the path in front of the head has to be clear. Every part of the body blocks other arrows.</item>
         <item>Hearts</item>
-        <item>If another arrow is in the way, you lose a heart. You have 3 hearts, or 1 on Extreme levels.</item>
+        <item>If another arrow is in the way, you lose a heart. You have 3 hearts, or 1 on Extreme and Super Extreme levels.</item>
+        <item>Difficulty</item>
+        <item>The stripe next to a level in All levels and the calendar shows how hard it is, from easiest to hardest:\n{difficulties}</item>
         <item>Hold an arrow</item>
         <item>This shows its path before you tap. It never costs a heart.</item>
         <item>Hints</item>
-        <item>A hint shows an arrow that is safe to tap. You get 3 per level, or 1 on Extreme.</item>
+        <item>A hint shows an arrow that is safe to tap. You get 3 per level, or 1 on Extreme and Super Extreme.</item>
         <item>Pause</item>
         <item>Tap Pause below the board, or press back, to stop the timer. The arrows are hidden until you resume.</item>
         <item>Stars</item>

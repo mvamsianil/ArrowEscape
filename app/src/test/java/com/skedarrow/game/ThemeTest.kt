@@ -39,12 +39,18 @@ class ThemeTest {
     @Test
     fun arrowsAndButtonLabelsStandOut() {
         for (t in Theme.entries) {
-            for (dir in Dir.entries) check("${t.label} $dir", Theme.GLYPH, t.tile(dir), 4.5)
+            for (dir in Dir.entries) check("${t.label} $dir", t.arrow(dir), t.panel, 3.5)
             check("${t.label} button", Theme.GLYPH, t.accent, 4.5)
             check("${t.label} hint button", Theme.GLYPH, t.gold, 4.5)
-            assertEquals(Tier.entries.size, t.tiers.size)
-            assertEquals(4, Dir.entries.map { t.tile(it) }.toSet().size)
+            assertEquals(Tier.entries.size, t.tiers.toSet().size)
+            assertEquals(4, Dir.entries.map { t.arrow(it) }.toSet().size)
         }
+    }
+
+    @Test
+    fun thereAreEightThemes() {
+        assertEquals(8, Theme.entries.size)
+        assertEquals(8, Theme.entries.map { it.label }.toSet().size)
     }
 
     @Test
