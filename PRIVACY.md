@@ -2,14 +2,14 @@
 
 **Last updated:** 26 December 2026  
 **App:** Skedarrow for Android (`com.skedarrow.game`)  
-**Developer:** Vamsi Anil Modali  
+**Developer:** Vamsi  
 **Contact:** [mvamsianil@gmail.com](mailto:mvamsianil@gmail.com)
 
 > **Skedarrow needs no account and doesn't ask for your name or contact details. It shows ads between games, and one you can choose to watch for a new life. Google provides these ads and collects some data to show them.**
 
 ## 1. About this policy
 
-This policy explains how the Android game Skedarrow (`com.skedarrow.game`) handles your information. The game is developed by Vamsi Anil Modali ("the developer").
+This policy explains how the Android game Skedarrow (`com.skedarrow.game`) handles your information. The game is developed by Vamsi ("the developer").
 
 ## 2. Data stored on your device
 
@@ -57,6 +57,6 @@ If this policy changes, the new version will be published with a new date, in th
 
 ## 13. Contact
 
-**Developer:** Vamsi Anil Modali
+**Developer:** Vamsi
 
 For any question about this policy, write to [mvamsianil@gmail.com](mailto:mvamsianil@gmail.com). Your address and message are only used to reply to you.

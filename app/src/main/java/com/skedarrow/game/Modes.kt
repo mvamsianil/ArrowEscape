@@ -8,13 +8,17 @@ enum class ZenSize(val label: String, val tier: Tier) {
 }
 
 /**
- * The boards of Zen and Strict. In places that take a level number, they have numbers far above the levels, so they
+ * The boards of Zen, Strict, Pictures and Timer. In places that take a level number, they have numbers far above the levels, so they
  * are never the board of a level.
  */
 object Modes {
-    /** Each Zen size has this many numbers, and Strict the ones after them. */
+    /** Each Zen size and each other mode has this many numbers. */
     private const val ROOM = 1_000_000
     private val STRICT = ROOM * (ZenSize.entries.size + 1)
+    private val PICTURES = STRICT + ROOM
+    private val TIMER = PICTURES + ROOM
+    /** Numbers per difficulty in Timer. */
+    private const val TIMER_ROOM = 100_000
     /** How hard the boards are for their tier, from 0 to 1. */
     const val PROGRESS = 0.6
 
@@ -26,13 +30,31 @@ object Modes {
 
     fun isStrict(level: Int) = level in STRICT until STRICT + ROOM
 
-    fun isMode(level: Int) = isZen(level) || isStrict(level)
+    /** The board of the picture at [index] in [Pictures.ALL]. */
+    fun pictureBoard(index: Int): Int = PICTURES + index
+
+    fun timer(tier: Tier, n: Int): Int = TIMER + TIMER_ROOM * tier.ordinal + Math.floorMod(n, TIMER_ROOM)
+
+    fun isPicture(level: Int) = level in PICTURES until PICTURES + Pictures.ALL.size
+
+    fun isTimer(level: Int) = level in TIMER until TIMER + TIMER_ROOM * Tier.entries.size
+
+    fun isMode(level: Int) = isZen(level) || isStrict(level) || isPicture(level) || isTimer(level)
+
+    /** Where the picture of [level] is in [Pictures.ALL]. */
+    fun picture(level: Int): Int = level - PICTURES
 
     fun size(level: Int): ZenSize = ZenSize.entries[level / ROOM - 1]
 
-    fun tier(level: Int): Tier = if (isStrict(level)) Tier.SUPER_HARD else size(level).tier
+    /** Pictures have no difficulty of their own. They get the hearts and hints of [Tier.HARD]. */
+    fun tier(level: Int): Tier = when {
+        isStrict(level) -> Tier.SUPER_HARD
+        isPicture(level) -> Tier.HARD
+        isTimer(level) -> Tier.entries[(level - TIMER) / TIMER_ROOM]
+        else -> size(level).tier
+    }
 
-    /** Wrong moves allowed on any board. Zen doesn't count them. */
+    /** Wrong moves allowed on any board. Zen and Timer don't count them. */
     fun hearts(level: Int): Int = if (isStrict(level)) 1 else Tier.of(level).hearts
 
     /** Hints on any board. Zen doesn't count them. */
@@ -109,7 +131,7 @@ enum class Trophy(val label: String) {
     }
 }
 
-/** How fast the player clears each difficulty: the time per piece of the last wins, in ms. Timer mode will use it. */
+/** How fast the player clears each difficulty: the time per piece of the last wins, in ms. [Countdown] uses it. */
 object Pace {
     const val KEPT = 10
 
@@ -118,4 +140,30 @@ object Pace {
         (read(stored) + time / pieces.coerceAtLeast(1)).takeLast(KEPT).joinToString(",")
 
     fun read(stored: String?): List<Long> = stored.orEmpty().split(",").mapNotNull { it.toLongOrNull()?.takeIf { ms -> ms > 0 } }
+}
+
+/** The time for a board in Timer. It follows the player's own pace, so it gets shorter as they get faster. */
+object Countdown {
+    /** What a wrong tap costs, in ms. */
+    const val PENALTY = 2000L
+    /** With fewer wins than this at a difficulty, [standard] is used. */
+    const val WINS = 3
+    /** Extra time on top of the average. */
+    private const val MARGIN = 1.15
+
+    /** Time per piece in ms, for players whose pace isn't known yet. */
+    private fun standard(tier: Tier): Long = when (tier) {
+        Tier.EASY -> 1800
+        Tier.MEDIUM -> 2000
+        Tier.HARD -> 2300
+        Tier.SUPER_HARD -> 2600
+        Tier.EXTREME -> 3000
+        Tier.SUPER_EXTREME -> 3300
+    }
+
+    /** The time for a board of [pieces] in ms, in whole seconds. [paces] are the ones [Pace] keeps. */
+    fun limit(tier: Tier, paces: List<Long>, pieces: Int): Long {
+        val pace = if (paces.size < WINS) standard(tier).toDouble() else paces.average()
+        return (pace * pieces * MARGIN / 1000).toLong() * 1000 + 1000
+    }
 }

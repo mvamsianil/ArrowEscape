@@ -450,6 +450,7 @@ object LevelGenerator {
      */
     fun generate(level: Int): Board {
         if (level < 0) return generate(Daily.puzzle(Daily.day(level)))
+        if (Modes.isPicture(level)) return Pictures.board(Modes.picture(level))
         require(level in 1..TOTAL_LEVELS || Modes.isMode(level)) { "No level $level" }
         val rnd = Random(level * 7919L + 104729L)
         val spec = spec(level)

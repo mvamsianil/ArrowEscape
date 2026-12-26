@@ -27,6 +27,12 @@ From quick Easy boards to Super Extreme ones, packed with blocks and planes and 
 A NEW PUZZLE EVERY DAY
 Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the start of the month in which you installed the game. Each one you clear gives a point. Clear 10, 20 or all puzzles of a month to win a bronze, silver or gold trophy.
 
+UNCOVER 30 PICTURES
+Fruits, animals, vehicles and more. Clear the pieces to reveal the picture and fill your album.
+
+RACE THE CLOCK
+Timer gives you one board and a time that follows your own pace.
+
 ZEN OR STRICT?
 Zen has no hearts and no timer, just boards to clear. Strict ends the board at the first wrong tap, and your wins earn free hearts for the levels.
 
