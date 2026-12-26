@@ -36,7 +36,9 @@
         <item>New lives</item>
         <item>Out of hearts? Watch an ad or use 10 points. You carry on from the same board with 1 heart, and your win streak goes on. You can do this as often as you need. A level finished that way earns 1 star.</item>
         <item>Points</item>
-        <item>Each daily puzzle gives 1 point the first time you clear it. You can hold up to 20, so use some for a new life to earn more. Hold the points on the home screen or the calendar to see this.</item>
+        <item>Each daily puzzle gives 1 point the first time you clear it. You can hold up to 20, so use some for a new life to earn more. Tap the points on the home screen or the calendar to see this.</item>
+        <item>Themes</item>
+        <item>Change the colours in the menu, on the home screen or during a level.</item>
         <item>Ads</item>
         <item>An ad is shown after every 3 games you finish. The only other ads are the ones you choose to watch for a new life.</item>
     </string-array>

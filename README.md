@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-5.0.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-5.1.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 5.0.0** · [Download the APK](releases/Skedarrow.v5.0.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 5.1.0** · [Download the APK](releases/Skedarrow.v5.1.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -24,7 +24,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 | Paper plane jumps | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
-| It flies over one piece in its way | Sound, pause, skip, main menu, help and privacy policy | Resume or go to the main menu | Stars depend on your mistakes |
+| It flies over one piece in its way | Sound, theme, pause, skip, main menu, help and privacy policy | Resume or go to the main menu | Stars depend on your mistakes |
 
 | All levels | Daily puzzle | Zoomed in | Super Extreme (level 500) |
 |:---:|:---:|:---:|:---:|
@@ -43,7 +43,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 ### Themes
 
-Tap the button at the top of the home screen to change the theme. The colour of an arrow shows its direction.
+Tap **Theme** in the ⚙ menu, on the home screen or during a level, to change the theme. The colour of an arrow shows its direction.
 
 | Night | Light | Ocean | Forest |
 |:---:|:---:|:---:|:---:|
@@ -83,22 +83,23 @@ Tap the button at the top of the home screen to change the theme. The colour of 
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
 - **Daily puzzle, calendar and streak.** Each date has one of the first 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
 - **Help for new players.** Levels 1 and 3 show a tip until you clear them, and **How to play** is in the ⚙ menu.
-- **Win streak.** Every new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Restart, Skip and leaving after your hearts run out warn you first. Replays and daily puzzles don't count. Tap the flame to see what it means.
+- **Win streak.** Every new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Restart, Skip and leaving after your hearts run out warn you first. Replays and daily puzzles don't count. Tap the flame to see what it means, and tap it again to close the message.
 - **New lives.** When you run out of hearts, watch an ad or use 10 points, as often as you need. You carry on from the same board with one heart, and the win streak goes on. A level finished that way earns 1 star.
-- **Points.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. You can hold up to 20, enough for two lives. Hold the balance on the home screen or in the calendar to see how points work.
+- **Points.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. You can hold up to 20, enough for two lives. Tap the balance on the home screen or in the calendar to see how points work.
 - **Ads.** One is shown after every 3 finished games, when you leave the result. A game counts when it's cleared, or left after the hearts run out; daily puzzles count too. The other kind is the one you choose to watch for a new life. The game works offline, and an ad that can't be loaded is shown at the next chance.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
-- **Eight themes:** Night, Light, Ocean, Forest, Sunset, Candy, Midnight and Colour-blind. An arrow's colour shows its direction. The button at the top of the home screen changes them, and the choice is saved.
+- **Eight themes:** Night, Light, Ocean, Forest, Sunset, Candy, Midnight and Colour-blind. An arrow's colour shows its direction. **Theme** in both ⚙ menus changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page. The double arrows jump 500 levels.
 - **Skip a level** you're stuck on, from the ⚙ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
 - **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
-- **Home menu (⚙)** with Sound and Vibration switches, How to play, the privacy policy and the version. Back on the home screen closes the app.
+- **Home menu (⚙)** with Sound and Vibration switches, the theme, How to play, the privacy policy and the version. Back on the home screen closes the app.
 - **In-game menu (⚙),** also with How to play, the privacy policy and the version:
   - **Mute / Unmute** turns all sound effects off or on. The label shows the action you can take. The setting is saved.
   - **Vibration: On / Off** turns vibration off or on. The setting is saved.
+  - **Theme** changes to the next theme. The menu stays open, so you can try them one after another.
   - **Pause** shows a pause screen with Resume and Main menu, like the button below the board.
   - **Skip** unlocks the next level without clearing this one.
-  - **Main menu** returns to the home screen and keeps the level, with its time and hearts. From a daily puzzle it goes to the calendar.
+  - **Main menu** returns to the home screen and keeps the level, with its time and hearts. From a daily puzzle it goes to the calendar. The replay of a cleared puzzle isn't kept.
 - **Auto-pause** when the app goes into the background.
 - **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow flies off (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
 - **Polish:** arrows pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and vibration for a wrong move or a cleared level.
@@ -200,13 +201,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v5.0.0.apk`](releases/Skedarrow.v5.0.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v5.1.0.apk`](releases/Skedarrow.v5.1.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v5.0.0.apk
+adb install releases/Skedarrow.v5.1.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -290,7 +291,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `5.0.0` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `5.1.0` |
 | Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `31` |
 | Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
@@ -330,6 +331,13 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 5.1.0 (2026-12-26)
+- **Themes are in the ⚙ menu now,** on the home screen and during a level. The menu stays open while you try them.
+- **Tap your points to see how they work,** as with the win streak. Both messages close after 4 seconds, or when you tap again. Points needed a long press before, and the messages stayed for 5 and 3 seconds.
+- **Leaving a replay of a daily puzzle takes one popup less.** Calendar in the Paused popup goes straight to the calendar.
+- The ⚙ menu is a little more compact.
+- New screenshots of the home screen and the menu.
 
 ### 5.0.0 (2026-12-26)
 - **Blocks are back.** Long and bent arrows are gone, and every piece takes one cell again.

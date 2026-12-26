@@ -35,8 +35,8 @@ import kotlin.random.Random
 
 class GameView(context: Context) : View(context) {
 
-    /** An explanation in a bubble, and how long it stays on screen. */
-    private enum class Tip(val ms: Long) { WINS(3000L), POINTS(5000L) }
+    /** An explanation in a bubble. */
+    private enum class Tip { WINS, POINTS }
 
     private enum class State { MENU, LEVELS, DAILY, PLAYING, WON, LOST }
 
@@ -45,9 +45,7 @@ class GameView(context: Context) : View(context) {
         RESTART("RESTART LEVEL?", "Your progress on this level", "will be lost.", "Restart"),
         SKIP("SKIP LEVEL?", "You can come back to it", "from the level list.", "Skip level"),
         /** Leaving after the hearts have run out. Only asked if there is a win streak to lose. */
-        GIVE_UP("LEAVE LEVEL?", "", "", "Main menu"),
-        /** Only for a daily puzzle cleared before. Everything else is kept, so leaving it needs no question. */
-        LEAVE_REPLAY("LEAVE PUZZLE?", "This replay", "won't be saved.", "Calendar")
+        GIVE_UP("LEAVE LEVEL?", "", "", "Main menu")
     }
 
     private companion object {
@@ -107,8 +105,12 @@ class GameView(context: Context) : View(context) {
         const val JUMP_AHEAD_ID = 34
         /** Holding an arrow this long shows its path instead of tapping it. */
         const val HOLD_MS = 350L
+        /** How long a [Tip] stays on screen, unless it's tapped away. */
+        const val TIP_MS = 4000L
+        /** Height of an item in the menu. */
+        const val MENU_ROW_DP = 44f
         /** Height of the version line at the bottom of the menu. */
-        const val VERSION_ROW_DP = 36f
+        const val VERSION_ROW_DP = 30f
         /** Height of the tip for new players, between the board and the buttons. */
         const val TIP_DP = 52f
         /** Goes up when the boards change so much that old times can't be compared any more. */
@@ -324,17 +326,17 @@ class GameView(context: Context) : View(context) {
     private val overlayMenuBtn = RectF()
     private val creditsRect = RectF()
     private val dropdown = RectF()
-    /** On the home screen the menu only has the first two items, the help and the privacy policy. */
+    /** On the home screen the menu only only has the first three items, the help, the help and the privacy policy. */
     private val homeDropdown = RectF()
     private val muteItem = RectF()
     private val vibrationItem = RectF()
+    private val themeItem = RectF()
     private val pauseItem = RectF()
     private val mainMenuItem = RectF()
     private val skipItem = RectF()
     private val zoomBtn = RectF()
     private val levelsBtn = RectF()
     private val dailyBtn = RectF()
-    private val themeBtn = RectF()
     private val helpItem = RectF()
     private val homeHelpItem = RectF()
     /** Where new players see how to play, on the levels with a [levelTip]. */
@@ -483,15 +485,16 @@ class GameView(context: Context) : View(context) {
         playArea.set(0f, areaTop, w, areaBottom)
 
         menuBtn.set(dp(16f), safeTop + dp(20f), dp(16f) + dp(48f), safeTop + dp(68f))
-        val rowH = dp(54f)
-        val ddTop = menuBtn.bottom + dp(10f)
-        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(230f), ddTop + rowH * 7 + dp(6f) + dp(VERSION_ROW_DP))
+        val rowH = dp(MENU_ROW_DP)
+        val ddTop = menuBtn.bottom + dp(8f)
+        dropdown.set(menuBtn.left, ddTop, menuBtn.left + dp(212f), ddTop + rowH * 8 + dp(6f) + dp(VERSION_ROW_DP))
         muteItem.set(dropdown.left, ddTop + dp(6f), dropdown.right, ddTop + dp(6f) + rowH)
         vibrationItem.set(dropdown.left, muteItem.bottom, dropdown.right, muteItem.bottom + rowH)
-        homeHelpItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
+        themeItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
+        homeHelpItem.set(dropdown.left, themeItem.bottom, dropdown.right, themeItem.bottom + rowH)
         homePrivacyItem.set(dropdown.left, homeHelpItem.bottom, dropdown.right, homeHelpItem.bottom + rowH)
         homeDropdown.set(dropdown.left, ddTop, dropdown.right, homePrivacyItem.bottom + dp(VERSION_ROW_DP))
-        pauseItem.set(dropdown.left, vibrationItem.bottom, dropdown.right, vibrationItem.bottom + rowH)
+        pauseItem.set(dropdown.left, themeItem.bottom, dropdown.right, themeItem.bottom + rowH)
         skipItem.set(dropdown.left, pauseItem.bottom, dropdown.right, pauseItem.bottom + rowH)
         mainMenuItem.set(dropdown.left, skipItem.bottom, dropdown.right, skipItem.bottom + rowH)
         helpItem.set(dropdown.left, mainMenuItem.bottom, dropdown.right, mainMenuItem.bottom + rowH)
@@ -502,8 +505,7 @@ class GameView(context: Context) : View(context) {
         hintBtn.set(pauseBtn.left - dp(10f) - bw, btnY, pauseBtn.left - dp(10f), btnY + btnH)
         restartBtn.set(pauseBtn.right + dp(10f), btnY, pauseBtn.right + dp(10f) + bw, btnY + btnH)
 
-        themeBtn.set(w - dp(16f + 150f), safeTop + dp(20f), w - dp(16f), safeTop + dp(60f))
-        homePoints.set(w - dp(16f + 76f), themeBtn.bottom + dp(10f), w - dp(16f), themeBtn.bottom + dp(42f))
+        homePoints.set(w - dp(16f + 76f), menuBtn.centerY() - dp(16f), w - dp(16f), menuBtn.centerY() + dp(16f))
         homeWins.set(homePoints.left - dp(8f + 66f), homePoints.top, homePoints.left - dp(8f), homePoints.bottom)
         gameWins.set(w - dp(84f), menuBtn.bottom + dp(4f), w, menuBtn.bottom + dp(44f))
         calendarPoints.set(w - dp(16f + 68f), menuBtn.centerY() - dp(16f), w - dp(16f), menuBtn.centerY() + dp(16f))
@@ -1144,11 +1146,13 @@ class GameView(context: Context) : View(context) {
         announce(overlayLabel())
     }
 
-    /** Goes to the main menu, or to the calendar from a daily puzzle. The level can be continued from there. */
+    /**
+     * Goes to the main menu, or to the calendar from a daily puzzle. The level can be continued from there,
+     * except for the replay of a daily puzzle, which starts again.
+     */
     private fun leaveLevel() {
         when {
             (board?.count ?: 0) == 0 -> return // the last arrow is flying off, so the level is about to be cleared
-            isReplay() -> { ask(Confirm.LEAVE_REPLAY); return }
             isDaily -> { leaveDaily(); return }
         }
         saveGame(leaving = true)
@@ -1186,24 +1190,9 @@ class GameView(context: Context) : View(context) {
         invalidate()
     }
 
-    /** Holding the points balance explains it. */
-    private var tipHeld = false
-    private val showPointsTip = Runnable {
-        tipHeld = true
-        haptics.tick()
-        openTip(Tip.POINTS)
-        invalidate()
-    }
-
-    private fun onPoints(x: Float, y: Float): Boolean {
-        val r = when {
-            pendingLevel != 0 || menuOpen -> return false
-            state == State.MENU -> homePoints
-            state == State.DAILY && chosenDay == null -> calendarPoints
-            else -> return false
-        }
-        return x >= r.left - dp(4f) && x <= r.right + dp(16f) && y >= r.top - dp(8f) && y <= r.bottom + dp(8f)
-    }
+    /** True on the small display [r], or just next to it. */
+    private fun onDisplay(r: RectF, x: Float, y: Float) =
+        x >= r.left - dp(4f) && x < r.right + dp(4f) && y >= r.top - dp(8f) && y <= r.bottom + dp(8f)
 
     private fun hideGuide() {
         removeCallbacks(showGuide)
@@ -1231,22 +1220,16 @@ class GameView(context: Context) : View(context) {
                 dragging = false
                 downs.clear()
                 downs[e.getPointerId(i)] = PointF(e.x, e.y)
-                if (gesture == Gesture.PAGES) closeTip()
                 if (gesture == Gesture.NONE) handleTap(e.x, e.y)
                 hideGuide()
-                tipHeld = false
-                removeCallbacks(showPointsTip)
-                if (onPoints(e.x, e.y)) postDelayed(showPointsTip, HOLD_MS)
                 if (gesture == Gesture.BOARD) postDelayed(showGuide, HOLD_MS)
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 removeCallbacks(showGuide)
-                removeCallbacks(showPointsTip)
                 downs[e.getPointerId(i)] = PointF(e.getX(i), e.getY(i))
                 trackFingers(e)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (!onPoints(e.x, e.y)) removeCallbacks(showPointsTip)
                 if (gesture == Gesture.BOARD && guide == null) dragBoard(e)
             }
             MotionEvent.ACTION_POINTER_UP -> {
@@ -1255,10 +1238,8 @@ class GameView(context: Context) : View(context) {
             }
             MotionEvent.ACTION_UP -> {
                 performClick()
-                removeCallbacks(showPointsTip)
-                if (tipHeld) {
-                    downs.clear() // it was held to read, not tapped
-                } else if (gesture == Gesture.PAGES && abs(e.x - downX(e)) > dp(48f)) {
+                if (gesture == Gesture.PAGES && abs(e.x - downX(e)) > dp(48f)) {
+                    closeTip()
                     val by = if (e.x < downX(e)) 1 else -1
                     if (state == State.DAILY) turnMonth(by.toLong()) else turnPage(by)
                     invalidate()
@@ -1272,7 +1253,6 @@ class GameView(context: Context) : View(context) {
             MotionEvent.ACTION_CANCEL -> {
                 gesture = Gesture.NONE
                 hideGuide()
-                removeCallbacks(showPointsTip)
             }
         }
         return true
@@ -1325,7 +1305,7 @@ class GameView(context: Context) : View(context) {
     private fun handleTap(x: Float, y: Float) {
         if (pendingLevel != 0) return // a level is about to start
         val now = SystemClock.uptimeMillis()
-        val tipWasOpen = tip == Tip.WINS
+        val openTip = tip // tapping it again only closes it
         closeTip()
 
         when (state) {
@@ -1335,6 +1315,8 @@ class GameView(context: Context) : View(context) {
                     when {
                         muteItem.contains(x, y) -> toggleMute()
                         vibrationItem.contains(x, y) -> toggleVibration()
+                        // Stays open, to try one theme after another.
+                        themeItem.contains(x, y) -> { sfx.click(); changeTheme(); menuOpen = true }
                         homeHelpItem.contains(x, y) -> { sfx.click(); onHelp?.invoke() }
                         homePrivacyItem.contains(x, y) -> { sfx.click(); onPrivacy?.invoke() }
                     }
@@ -1343,10 +1325,10 @@ class GameView(context: Context) : View(context) {
                 playBtn.contains(x, y) -> { sfx.click(); openLevel(selectedLevel) }
                 prevBtn.contains(x, y) && selectedLevel > 1 -> { sfx.click(); selectedLevel-- }
                 nextBtn.contains(x, y) && selectedLevel < unlocked -> { sfx.click(); selectedLevel++ }
-                themeBtn.contains(x, y) -> { sfx.click(); changeTheme() }
                 dailyBtn.contains(x, y) -> { sfx.click(); openCalendar(Daily.today()) }
                 levelsBtn.contains(x, y) -> { sfx.click(); openLevels() }
-                homeWins.contains(x, y) -> if (!tipWasOpen) { sfx.click(); openTip(Tip.WINS) }
+                onDisplay(homeWins, x, y) -> toggleTip(Tip.WINS, openTip)
+                onDisplay(homePoints, x, y) -> toggleTip(Tip.POINTS, openTip)
             }
             State.LEVELS -> when {
                 menuBtn.contains(x, y) -> { sfx.click(); state = State.MENU }
@@ -1370,6 +1352,7 @@ class GameView(context: Context) : View(context) {
                     }
                 }
                 menuBtn.contains(x, y) -> { sfx.click(); state = State.MENU }
+                onDisplay(calendarPoints, x, y) -> toggleTip(Tip.POINTS, openTip)
                 prevMonthBtn.contains(x, y) -> turnMonth(-1)
                 nextMonthBtn.contains(x, y) -> turnMonth(1)
                 todayBtn.contains(x, y) -> { sfx.click(); chooseDay(Daily.today()) }
@@ -1388,8 +1371,7 @@ class GameView(context: Context) : View(context) {
                         sfx.click()
                         when (confirm) {
                             Confirm.RESTART -> { giveUp(); startLevel(level) }
-                            Confirm.SKIP -> skipLevel()
-                            else -> openCalendar(Daily.day(level))
+                            else -> skipLevel()
                         }
                     }
                 }
@@ -1402,6 +1384,8 @@ class GameView(context: Context) : View(context) {
                     when {
                         muteItem.contains(x, y) -> toggleMute()
                         vibrationItem.contains(x, y) -> toggleVibration()
+                        // Stays open, to try one theme after another.
+                        themeItem.contains(x, y) -> { sfx.click(); changeTheme(); menuOpen = true }
                         pauseItem.contains(x, y) -> { sfx.click(); paused = true }
                         skipItem.contains(x, y) && canSkip() -> { sfx.click(); ask(Confirm.SKIP) }
                         mainMenuItem.contains(x, y) -> { sfx.click(); leaveLevel() }
@@ -1415,7 +1399,7 @@ class GameView(context: Context) : View(context) {
                 hintBtn.contains(x, y) -> { sfx.click(); useHint(now) }
                 pauseBtn.contains(x, y) -> { sfx.click(); paused = true }
                 restartBtn.contains(x, y) -> { sfx.click(); ask(Confirm.RESTART) }
-                showsGameWins() && gameWins.contains(x, y) -> if (!tipWasOpen) { sfx.click(); openTip(Tip.WINS) }
+                showsGameWins() && gameWins.contains(x, y) -> toggleTip(Tip.WINS, openTip)
                 playArea.contains(x, y) -> tapBoard(x, y, now)
             }
             State.WON, State.LOST -> if (now - stateChangedAt > 450 && !watchingAd) {
@@ -1447,10 +1431,12 @@ class GameView(context: Context) : View(context) {
         a11y.contentChanged()
     }
 
-    private fun openTip(t: Tip) {
-        closeTip()
+    /** Shows [t], unless it was the one [open] when it was tapped. */
+    private fun toggleTip(t: Tip, open: Tip?) {
+        sfx.click()
+        if (t == open) return
         tip = t
-        postDelayed(hideTip, t.ms)
+        postDelayed(hideTip, TIP_MS)
         announce(if (t == Tip.WINS) winsLabel() else "${pointsLabel()}. $pointsHelp")
     }
 
@@ -1499,7 +1485,7 @@ class GameView(context: Context) : View(context) {
 
     private fun pointsLabel() = if (points == 1) "1 point" else "$points points" + if (pointsFull()) ", full" else ""
 
-    /** What TalkBack says about the balance. Others hold it to see [drawPointsTip]. */
+    /** What TalkBack says about the balance. Others tap it to see [drawPointsTip]. */
     private val pointsHelp = "Clear a daily puzzle to earn ${Daily.POINTS}. " +
         "${Daily.LIFE_PRICE} points give a new life. You can hold up to ${Daily.MAX_POINTS}."
 
@@ -1580,6 +1566,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(CLOSE_MENU_ID, "Close menu", menuBtn)
             items += A11yItem(MUTE_ID, if (sfx.muted) "Turn sound on" else "Turn sound off", muteItem)
             items += A11yItem(VIBRATION_ID, if (haptics.enabled) "Turn vibration off" else "Turn vibration on", vibrationItem)
+            items += A11yItem(THEME_ID, "Theme: ${theme.label}. Change theme", themeItem)
             items += A11yItem(HELP_ID, "How to play", homeHelpItem)
             items += A11yItem(PRIVACY_ID, "Privacy policy", homePrivacyItem)
             items += versionItem(homeDropdown)
@@ -1602,9 +1589,8 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(
                 PLAY_ID, "$play level $selectedLevel, ${tier.label}$lives. $stars of 3 stars. $best", playBtn
             )
-            items += A11yItem(POINTS_ID, "${pointsLabel()}. $pointsHelp", homePoints, clickable = false)
+            items += A11yItem(POINTS_ID, "${pointsLabel()}. $pointsHelp", homePoints)
             items += A11yItem(WINS_ID, winsLabel(), homeWins)
-            items += A11yItem(THEME_ID, "Theme: ${theme.label}. Change theme", themeBtn)
             items += A11yItem(DAILY_ID, "Daily puzzle. ${dailyDetail()}", dailyBtn)
             items += A11yItem(LEVELS_ID, "All levels. ${clearedLabel()}", levelsBtn)
             items += A11yItem(
@@ -1647,7 +1633,7 @@ class GameView(context: Context) : View(context) {
                 return items
             }
             val open = openDays()
-            items += A11yItem(POINTS_ID, "${pointsLabel()}. $pointsHelp", calendarPoints, clickable = false)
+            items += A11yItem(POINTS_ID, "${pointsLabel()}. $pointsHelp", calendarPoints)
             items += A11yItem(MENU_ID, "Back", menuBtn)
             items += A11yItem(
                 STATUS_ID, "Daily puzzle, ${Daily.monthName(month)}. ${calendarLabel()}",
@@ -1709,6 +1695,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(CLOSE_MENU_ID, "Close menu", menuBtn)
             items += A11yItem(MUTE_ID, if (sfx.muted) "Unmute" else "Mute", muteItem)
             items += A11yItem(VIBRATION_ID, if (haptics.enabled) "Turn vibration off" else "Turn vibration on", vibrationItem)
+            items += A11yItem(THEME_ID, "Theme: ${theme.label}. Change theme", themeItem)
             items += A11yItem(PAUSE_ID, "Pause", pauseItem)
             items += A11yItem(SKIP_ID, "Skip level, ${skipsLeft()} left", skipItem, enabled = canSkip())
             items += A11yItem(MAIN_MENU_ID, mainMenuLabel(), mainMenuItem)
@@ -1801,7 +1788,6 @@ class GameView(context: Context) : View(context) {
         }
 
         drawMenuButton(c)
-        drawThemeButton(c)
         drawPoints(c, homePoints)
         drawWins(c, homeWins)
 
@@ -1848,6 +1834,7 @@ class GameView(context: Context) : View(context) {
             drawDropdownPanel(c, homeDropdown)
             drawSoundItem(c, if (sfx.muted) "Sound: Off" else "Sound: On")
             drawVibrationItem(c)
+            drawThemeItem(c)
             drawLastItems(c, homeHelpItem, homePrivacyItem, homeDropdown)
         } else when (tip) {
             Tip.WINS -> drawWinsTip(c, homeWins.centerX(), homeWins.bottom + dp(4f))
@@ -1987,19 +1974,6 @@ class GameView(context: Context) : View(context) {
         }
         tmpPath.close()
         c.drawPath(tmpPath, fill)
-    }
-
-    /** The four tile colours of the theme and its name. */
-    private fun drawThemeButton(c: Canvas) {
-        fill.color = theme.panel
-        c.drawRoundRect(themeBtn, themeBtn.height() / 2f, themeBtn.height() / 2f, fill)
-        Dir.entries.forEachIndexed { i, dir ->
-            fill.color = theme.arrow(dir)
-            c.drawCircle(themeBtn.left + dp(18f + i * 10f), themeBtn.centerY(), dp(5.5f), fill)
-        }
-        text.color = theme.text
-        text.textSize = dp(13f)
-        drawCentered(c, theme.label, (themeBtn.left + dp(54f) + themeBtn.right - dp(8f)) / 2f, themeBtn.centerY())
     }
 
     /** For example "Medium · 4-day streak". */
@@ -2433,11 +2407,20 @@ class GameView(context: Context) : View(context) {
             drawVibration(c, cx, cy, haptics.enabled)
         }
 
+    /** The four tile colours of the theme and its name. */
+    private fun drawThemeItem(c: Canvas) = drawMenuItem(c, themeItem, "Theme: ${theme.label}") { cx, cy ->
+        Dir.entries.forEachIndexed { i, dir ->
+            fill.color = theme.arrow(dir)
+            c.drawCircle(cx + dp(if (i % 2 == 0) -5f else 5f), cy + dp(if (i < 2) -5f else 5f), dp(4.2f), fill)
+        }
+    }
+
     private fun drawDropdown(c: Canvas) {
         drawDropdownPanel(c, dropdown)
 
         drawSoundItem(c, if (sfx.muted) "Unmute" else "Mute")
         drawVibrationItem(c)
+        drawThemeItem(c)
         drawMenuItem(c, pauseItem, "Pause") { cx, cy ->
             fill.color = theme.text
             c.drawRoundRect(cx - dp(7f), cy - dp(8f), cx - dp(2.5f), cy + dp(8f), dp(1.5f), dp(1.5f), fill)
@@ -2496,16 +2479,17 @@ class GameView(context: Context) : View(context) {
             c.drawPath(tmpPath, stroke)
         }
         text.color = theme.muted
-        text.textSize = dp(13f)
-        drawCentered(c, "Version $versionName", panel.centerX(), panel.bottom - dp(VERSION_ROW_DP / 2f + 2f))
+        text.textSize = dp(12f)
+        drawCentered(c, "Version $versionName", panel.centerX(), panel.bottom - dp(VERSION_ROW_DP / 2f + 1f))
     }
 
     private inline fun drawMenuItem(c: Canvas, r: RectF, label: String, color: Int = theme.text, icon: (Float, Float) -> Unit) {
-        icon(r.left + dp(34f), r.centerY())
+        icon(r.left + dp(30f), r.centerY())
         text.color = color
-        text.textSize = dp(18f)
+        text.textSize = dp(16f)
+        fitText(label, r.width() - dp(54f + 10f))
         text.textAlign = Paint.Align.LEFT
-        c.drawText(label, r.left + dp(62f), r.centerY() - (text.ascent() + text.descent()) / 2f, text)
+        c.drawText(label, r.left + dp(54f), r.centerY() - (text.ascent() + text.descent()) / 2f, text)
         text.textAlign = Paint.Align.CENTER
     }
 
