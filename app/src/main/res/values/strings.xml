@@ -5,12 +5,12 @@
     <!-- Headings and their texts in turn. -->
     <string name="help_title">How to play</string>
     <string name="help_subtitle">Skedarrow</string>
-    <string name="help_summary">Clear the board by sending every arrow off it.</string>
+    <string name="help_summary">Clear the board by sending every arrow and paper plane off it.</string>
     <string-array name="help_sections">
         <item>Tap an arrow</item>
         <item>It flies the way it points, if nothing is in its way.</item>
-        <item>Long and bent arrows</item>
-        <item>They move like a snake. The body follows the head, so only the path in front of the head has to be clear. Every part of the body blocks other arrows.</item>
+        <item>Paper planes</item>
+        <item>They can jump over one piece in their way, even one that points straight at them. With two in the way, they are blocked.</item>
         <item>Hearts</item>
         <item>If another arrow is in the way, you lose a heart. You have 3 hearts, or 1 on Extreme and Super Extreme levels.</item>
         <item>Difficulty</item>

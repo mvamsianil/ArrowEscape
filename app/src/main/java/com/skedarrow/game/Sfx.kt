@@ -36,6 +36,7 @@ class Sfx(context: Context) {
 
     private val rnd = Random(System.nanoTime())
     @Volatile private var popId = 0
+    @Volatile private var whooshId = 0
     @Volatile private var blockId = 0
     @Volatile private var clickId = 0
     @Volatile private var winId = 0
@@ -57,6 +58,7 @@ class Sfx(context: Context) {
     private fun loadAll(dir: File) {
         clickId = load(dir, "click", tone(40, 900.0, 700.0, ::sine, vol = 0.35))
         popId = load(dir, "pop", tone(110, 520.0, 1250.0, ::sine, vol = 0.55))
+        whooshId = load(dir, "whoosh", tone(260, 340.0, 1700.0, ::sine, vol = 0.5))
         blockId = load(dir, "block", tone(190, 170.0, 120.0, ::buzz, vol = 0.45))
         winId = load(
             dir, "win",
@@ -79,6 +81,8 @@ class Sfx(context: Context) {
 
     /** An arrow flew away. Pitch varies slightly so repeated taps don't sound robotic. */
     fun pop() = play(popId, 0.9f, 0.9f + rnd.nextFloat() * 0.3f)
+    /** A paper plane took off. */
+    fun whoosh() = play(whooshId, 0.9f, 0.9f + rnd.nextFloat() * 0.2f)
     fun blocked() = play(blockId, 1f, 1f)
     fun click() = play(clickId, 0.7f, 1f)
     fun win() = play(winId, 0.9f, 1f)

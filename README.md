@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-4.1.3-4ECDC4)
+![Version](https://img.shields.io/badge/version-5.0.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 4.1.3** · [Download the APK](releases/Skedarrow.v4.1.3.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 5.0.0** · [Download the APK](releases/Skedarrow.v5.0.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -19,22 +19,22 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 | Main menu | Gameplay | Blocked move |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/01-menu.png" width="240"> | <img src="docs/screenshots/02-gameplay.png" width="240"> | <img src="docs/screenshots/03-blocked.png" width="240"> |
-| Level, stars, points · daily puzzle | Level 1 shows new players a tip | The blocker flashes red and you lose a heart |
+| Level, stars, points · daily puzzle | Level 3 brings the first paper planes | The blocker flashes red and you lose a heart |
 
-| Arrow flies off | In-game menu | Paused | Level cleared |
+| Paper plane jumps | In-game menu | Paused | Level cleared |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
-| A burst as the arrow leaves | Sound, pause, skip, main menu, help and privacy policy | Resume or go to the main menu | Stars depend on your mistakes |
+| It flies over one piece in its way | Sound, pause, skip, main menu, help and privacy policy | Resume or go to the main menu | Stars depend on your mistakes |
 
 | All levels | Daily puzzle | Zoomed in | Super Extreme (level 500) |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/09-levels.png" width="180"> | <img src="docs/screenshots/11-daily.png" width="180"> | <img src="docs/screenshots/10-zoom.png" width="180"> | <img src="docs/screenshots/08-hard-level.png" width="180"> |
-| Stars and difficulty of every level | Cleared dates, and any you missed | Pinch or tap the magnifier | 136 arrows, snakes among them, and one life |
+| Stars and difficulty of every level | Cleared dates, and any you missed | Pinch or tap the magnifier | 228 pieces and one life |
 
-| Long and bent arrows | Hold to see the path |
+| Blocks and paper planes | Hold to see the path |
 |:---:|:---:|
 | <img src="docs/screenshots/23-night.png" width="240"> | <img src="docs/screenshots/12-path.png" width="240"> |
-| The body follows the head, like a snake | Holding an arrow never costs a heart |
+| Planes can jump over one piece, blocks need a clear path | Holding an arrow never costs a heart |
 
 | How to play | Privacy policy | New life |
 |:---:|:---:|:---:|
@@ -57,9 +57,9 @@ Tap the button at the top of the home screen to change the theme. The colour of 
 
 ## How to play
 
-1. The board is full of arrows pointing **up, down, left or right**.
-   Some are longer than one cell, and some are bent. They move like a snake: the body follows the head.
-2. Tap an arrow. If nothing is between its head and the edge of the board, it **flies away**.
+1. The board is full of blocks with arrows pointing **up, down, left or right**.
+2. Tap one. If nothing is between it and the edge of the board, it **flies away**.
+   A **paper plane** can jump over one piece in its way, even one that points straight at it. Two in the way block it.
 3. If another arrow is in the way, the move is **blocked**. The blocking arrow flashes red and you **lose a heart**.
    Not sure? **Hold** the arrow to see its path without tapping it.
 4. Clear every arrow to finish the level. You have **3 hearts** per level, or just **1** on Extreme and Super Extreme levels.
@@ -75,14 +75,14 @@ Tap the button at the top of the home screen to change the theme. The colour of 
 ## Features
 
 - **5,000 levels that can always be solved.** Each level comes from a fixed seed, so level *N* is always the same board.
-- **Long and bent arrows.** Straight ones from Medium, L shapes from Hard, and snakes of up to 12 cells on Extreme.
-- **Six difficulty tiers:** Easy, Medium, Hard, Super Hard, Extreme and Super Extreme, on boards from 7×7 to 17×22 (see [Difficulty tiers](#difficulty-tiers)).
+- **Paper planes.** From level 3 on, some pieces are planes that can jump over one other piece. Nearly every board needs at least one jump.
+- **Six difficulty tiers:** Easy, Medium, Hard, Super Hard, Extreme and Super Extreme, on boards from 7×7 to 15×19 (see [Difficulty tiers](#difficulty-tiers)).
 - **Leave a level at any time.** The back button pauses it. **Main menu** keeps it, and the home screen offers **Continue**. Restart asks first, so a stray tap can't wipe a level in progress.
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. Daily puzzles have no timer and no PB. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
 - **Daily puzzle, calendar and streak.** Each date has one of the first 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the day you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
-- **Help for new players.** Level 1 shows a tip until you clear it, and **How to play** is in the ⚙ menu.
+- **Help for new players.** Levels 1 and 3 show a tip until you clear them, and **How to play** is in the ⚙ menu.
 - **Win streak.** Every new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Restart, Skip and leaving after your hearts run out warn you first. Replays and daily puzzles don't count. Tap the flame to see what it means.
 - **New lives.** When you run out of hearts, watch an ad or use 10 points, as often as you need. You carry on from the same board with one heart, and the win streak goes on. A level finished that way earns 1 star.
 - **Points.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. You can hold up to 20, enough for two lives. Hold the balance on the home screen or in the calendar to see how points work.
@@ -111,21 +111,22 @@ Tap the button at the top of the home screen to change the theme. The colour of 
 
 ## How levels are generated
 
-An arrow can leave when every cell between its head and the edge is empty. A board can be solved as long as "has to wait for" never forms a loop. Removing an arrow never blocks anything new, so then **the board can be solved from every state the player can reach**. Boards are built in two steps that both keep to this:
+A block can leave when every cell between it and the edge is empty, and a paper plane when at most one piece is in the way. Removing a piece never blocks anything new, so if a board can be cleared in one order, **it can be solved from every state the player can reach**. Boards are built in three steps:
 
-1. **Base:** about half the board is filled **in reverse removal order**. A new arrow can only go where the path in front of its head is clear, so it can only be blocked by newer ones.
+1. **Base:** about half the board is filled **in reverse removal order**. A new arrow can only go where the path in front of it is clear, so it can only be blocked by newer ones.
 2. **Filling:** the remaining holes get arrows that can point anywhere, as long as nothing in their path has to wait for them. Then free arrows are turned to face something, where that's possible.
+3. **Planes:** 12 to 18% of the blocks become paper planes, preferably facing another piece. The board is solved again after each one, and a plane that would make it impossible is not used.
 
 ### Difficulty tiers
 
-| Tier | In the first 500 levels | Board | Arrow lengths | Bent arrows | Hearts | Hints | Arrows (avg) | Safe at the start (avg) | Rounds (avg) |
-|---|---|---|---|---|---|---|---|---|---|
-| Easy | 60 | 7×7 | 1 | – | 3 | 3 | 29 | 14 | 5 |
-| Medium | 100 | 9×10 | 1–3 | – | 3 | 3 | 40 | 6 | 19 |
-| Hard | 120 | 11×13 | 1–4 | L shapes | 3 | 3 | 64 | 6 | 32 |
-| Super Hard | 110 | 13×16 | 1–5 | L shapes | 3 | 3 | 88 | 5 | 43 |
-| Extreme | 80 | 15×19 | 1–12 | Snakes | **1** | 1 | 103 | **4** | 52 |
-| Super Extreme | 30 | 17×22 | 1–12 | Snakes | **1** | 1 | 134 | **5** | 62 |
+| Tier | In the first 500 levels | Board | Hearts | Hints | Pieces (avg) | Safe at the start (avg) | Rounds (avg) |
+|---|---|---|---|---|---|---|---|
+| Easy | 60 | 7×7 | 3 | 3 | 29 | 14 | 6 |
+| Medium | 100 | 8×9 | 3 | 3 | 51 | 8 | 22 |
+| Hard | 120 | 10×11 | 3 | 3 | 80 | 8 | 33 |
+| Super Hard | 110 | 12×14 | 3 | 3 | 122 | 8 | 48 |
+| Extreme | 80 | 14×17 | **1** | 1 | 178 | **7** | 65 |
+| Super Extreme | 30 | 15×19 | **1** | 1 | 228 | **8** | 79 |
 
 - **Safe at the start:** arrows you can tap without losing a heart. The fewer there are, the harder they are to find.
 - **Rounds:** how many rounds it takes to clear the board if every free arrow is removed each round. This is the length of the longest chain of dependencies.
@@ -199,13 +200,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v4.1.3.apk`](releases/Skedarrow.v4.1.3.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v5.0.0.apk`](releases/Skedarrow.v5.0.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v4.1.3.apk
+adb install releases/Skedarrow.v5.0.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -226,7 +227,7 @@ adb install releases/Skedarrow.v4.1.3.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v4.1.3.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v5.0.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -289,8 +290,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.3` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `30` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `5.0.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `31` |
 | Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -329,6 +330,14 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 5.0.0 (2026-12-26)
+- **Blocks are back.** Long and bent arrows are gone, and every piece takes one cell again.
+- **Paper planes,** a new piece from level 3 on. A plane can jump over one piece in its way, even one that points straight at it. Two in the way block it.
+- **New boards for all levels and daily puzzles,** which are still not simply cleared from the outside in. Boards are a little smaller, so the pieces are bigger, and from Medium up they have more pieces.
+- Level 3 has a tip about planes, and How to play explains them.
+- New screenshots here and for the Play Store, and a new store banner.
+- Personal bests start again, because they were set on the old boards. Stars, points, streaks and unlocked levels are kept. A level in progress with long arrows starts again.
 
 ### 4.1.3 (2026-12-26)
 - New screenshots for the README and the Play Store, with long and bent arrows and all eight themes.

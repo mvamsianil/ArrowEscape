@@ -10,37 +10,20 @@ enum class Dir(val dx: Int, val dy: Int, val angle: Float) {
     DOWN(0, 1, 90f),
     LEFT(-1, 0, 180f),
     RIGHT(1, 0, 0f);
-
-    val opposite: Dir get() = when (this) {
-        UP -> DOWN
-        DOWN -> UP
-        LEFT -> RIGHT
-        RIGHT -> LEFT
-    }
 }
 
-/** A cell of the board. */
-data class Cell(val x: Int, val y: Int)
-
 /**
- * An arrow of one or more cells. It moves like a snake: the head at ([x], [y]) flies off in direction [dir] and the
- * body follows it, so only the cells in front of the head have to be clear. [steps] leads from the head back
- * to the tail, one direction per cell. It is empty for an arrow of a single cell.
+ * A piece of one cell that flies off in direction [dir]: a block with an arrow on it, or a paper [plane]. A block
+ * needs a clear path. A plane can jump over one piece in its path, but not over two.
  */
-class Arrow(val id: Int, val x: Int, val y: Int, val dir: Dir, val steps: List<Dir> = emptyList()) {
-    /** Every cell it covers, from the head to the tail. */
-    val cells: List<Cell> = ArrayList<Cell>(steps.size + 1).also { cells ->
-        cells += Cell(x, y)
-        for (d in steps) cells += Cell(cells.last().x + d.dx, cells.last().y + d.dy)
-    }
-    val length get() = steps.size + 1
-    /** How many corners the body has. */
-    val bends get() = steps.zipWithNext().count { (a, b) -> a != b }
+class Arrow(val id: Int, val x: Int, val y: Int, val dir: Dir, val plane: Boolean = false) {
+    /** How many pieces in its path don't stop it. */
+    val jumps get() = if (plane) 1 else 0
 }
 
 class Board(val cols: Int, val rows: Int) {
     private val cells = arrayOfNulls<Arrow>(cols * rows)
-    /** Arrows left. */
+    /** Pieces left. */
     var count = 0
         private set
 
@@ -48,35 +31,48 @@ class Board(val cols: Int, val rows: Int) {
 
     operator fun get(x: Int, y: Int): Arrow? = if (inside(x, y)) cells[y * cols + x] else null
 
-    /** Puts [a] on the board. All its cells must be on the board and empty. */
+    /** Puts [a] on the board. Its cell must be on the board and empty. */
     fun place(a: Arrow) {
-        require(a.cells.all { inside(it.x, it.y) && this[it.x, it.y] == null }) { "No room for arrow ${a.id}" }
-        for (c in a.cells) cells[c.y * cols + c.x] = a
+        require(inside(a.x, a.y) && this[a.x, a.y] == null) { "No room for arrow ${a.id}" }
+        cells[a.y * cols + a.x] = a
         count++
     }
 
     fun remove(a: Arrow) {
         if (this[a.x, a.y] !== a) return
-        for (c in a.cells) cells[c.y * cols + c.x] = null
+        cells[a.y * cols + a.x] = null
         count--
     }
 
-    /** First arrow standing in [a]'s way, or null if it can fly off the board. */
-    fun blocker(a: Arrow): Arrow? = blockerFrom(a.x, a.y, a.dir)
+    /** The first [max] pieces in [a]'s path, nearest first. */
+    fun ahead(a: Arrow, max: Int = Int.MAX_VALUE): List<Arrow> {
+        val found = ArrayList<Arrow>()
+        var x = a.x + a.dir.dx
+        var y = a.y + a.dir.dy
+        while (found.size < max && inside(x, y)) {
+            cells[y * cols + x]?.let { found += it }
+            x += a.dir.dx
+            y += a.dir.dy
+        }
+        return found
+    }
 
-    fun blockerFrom(x: Int, y: Int, dir: Dir): Arrow? {
+    /** The piece that stops [a], or null if it can fly off the board. For a plane that is the second one in its path. */
+    fun blocker(a: Arrow): Arrow? = ahead(a, a.jumps + 1).getOrNull(a.jumps)
+
+    /** True if nothing is between the cell at ([x], [y]) and the edge. */
+    fun clearFrom(x: Int, y: Int, dir: Dir): Boolean {
         var cx = x + dir.dx
         var cy = y + dir.dy
         while (inside(cx, cy)) {
-            cells[cy * cols + cx]?.let { return it }
+            if (cells[cy * cols + cx] != null) return false
             cx += dir.dx
             cy += dir.dy
         }
-        return null
+        return true
     }
 
-    /** Every arrow once, in the order of their heads. */
-    fun arrows(): List<Arrow> = cells.filterIndexed { i, a -> a != null && a.y * cols + a.x == i }.filterNotNull()
+    fun arrows(): List<Arrow> = cells.filterNotNull()
 
     fun copy(): Board = Board(cols, rows).also { c -> arrows().forEach { c.place(it) } }
 
@@ -96,11 +92,11 @@ enum class Tier(
     val hints: Int
 ) {
     EASY("Easy", 60, 7, 7, 3, 3),
-    MEDIUM("Medium", 100, 9, 10, 3, 3),
-    HARD("Hard", 120, 11, 13, 3, 3),
-    SUPER_HARD("Super Hard", 110, 13, 16, 3, 3),
-    EXTREME("Extreme", 80, 15, 19, 1, 1),
-    SUPER_EXTREME("Super Extreme", 30, 17, 22, 1, 1);
+    MEDIUM("Medium", 100, 8, 9, 3, 3),
+    HARD("Hard", 120, 10, 11, 3, 3),
+    SUPER_HARD("Super Hard", 110, 12, 14, 3, 3),
+    EXTREME("Extreme", 80, 14, 17, 1, 1),
+    SUPER_EXTREME("Super Extreme", 30, 15, 19, 1, 1);
 
     companion object {
         /** [level] can also be a [Daily] puzzle. */
@@ -222,45 +218,111 @@ data class Difficulty(
     val arrows: Int
 )
 
-/** Solves a copy of [this] by removing all free arrows each round. Returns null if it gets stuck. */
+/** Solves the board by removing all free arrows each round. Returns null if it gets stuck. */
 fun Board.analyze(): Difficulty? {
-    val copy = copy()
-    val total = copy.count
-    val firstFree = copy.freeArrows().size
-    var rounds = 0
-    while (copy.count > 0) {
-        val free = copy.freeArrows()
-        if (free.isEmpty()) return null
-        free.forEach { copy.remove(it) }
-        rounds++
-    }
-    return Difficulty(rounds, firstFree, total)
-}
-
-/** The round in which each arrow can leave if every free arrow is removed each round, by arrow id. */
-fun Board.rounds(): Map<Int, Int> {
-    val copy = copy()
-    val rounds = HashMap<Int, Int>()
-    var n = 0
-    while (copy.count > 0) {
-        val free = copy.freeArrows()
-        check(free.isNotEmpty()) { "This board can't be solved" }
-        for (a in free) {
-            rounds[a.id] = n
-            copy.remove(a)
-        }
-        n++
-    }
-    return rounds
+    val solver = Solver(this)
+    return if (solver.solve()) Difficulty(solver.rounds, solver.freeAtStart, count) else null
 }
 
 /**
- * How strongly a board is cleared from the outside in: the correlation between how far an arrow's head is from
+ * The round in which each arrow can leave if every free arrow is removed each round, by arrow id. Null if the
+ * board gets stuck.
+ */
+fun Board.rounds(): Map<Int, Int>? {
+    val solver = Solver(this)
+    return if (solver.solve()) arrows().associate { it.id to solver.round[it.y * cols + it.x] } else null
+}
+
+/**
+ * Finds out how a board is cleared if every free arrow is removed each round. Removing an arrow never puts a new
+ * one in a path, so if this order works, every order does. The generator solves a board hundreds of times, so this
+ * only uses arrays that are kept between runs.
+ */
+private class Solver(board: Board) {
+    private val cols = board.cols
+    private val rows = board.rows
+    /** Per cell: the direction of its arrow, or -1 if it's empty. */
+    private val dirs = IntArray(cols * rows) { -1 }
+    /** Per cell: how many arrows in its path don't stop the one there. */
+    private val jumps = IntArray(cols * rows)
+    /** Per cell: how many arrows are still in the path of the one there. */
+    private val left = IntArray(cols * rows)
+    private val queue = IntArray(cols * rows)
+    private val dx = IntArray(4) { Dir.entries[it].dx }
+    private val dy = IntArray(4) { Dir.entries[it].dy }
+
+    /** Per cell: the round in which its arrow leaves, or -1. */
+    val round = IntArray(cols * rows)
+    var rounds = 0
+        private set
+    var freeAtStart = 0
+        private set
+
+    init {
+        board.arrows().forEach(::set)
+    }
+
+    /** Puts [a] on its cell, in place of what was there. */
+    fun set(a: Arrow) {
+        val cell = a.y * cols + a.x
+        dirs[cell] = a.dir.ordinal
+        jumps[cell] = a.jumps
+    }
+
+    /** Returns false if the board gets stuck. */
+    fun solve(): Boolean {
+        round.fill(-1)
+        var count = 0
+        var end = 0
+        for (cell in dirs.indices) {
+            val d = dirs[cell]
+            if (d < 0) continue
+            count++
+            var n = 0
+            var x = cell % cols + dx[d]
+            var y = cell / cols + dy[d]
+            while (x in 0 until cols && y in 0 until rows) {
+                if (dirs[y * cols + x] >= 0) n++
+                x += dx[d]
+                y += dy[d]
+            }
+            left[cell] = n
+            if (n <= jumps[cell]) {
+                round[cell] = 0
+                queue[end++] = cell
+            }
+        }
+        freeAtStart = end
+        var start = 0
+        while (start < end) {
+            val gone = queue[start++]
+            // Every arrow that points at this cell has one less in its path.
+            for (d in 0..3) {
+                var x = gone % cols - dx[d]
+                var y = gone / cols - dy[d]
+                while (x in 0 until cols && y in 0 until rows) {
+                    val cell = y * cols + x
+                    if (dirs[cell] == d && round[cell] < 0 && --left[cell] == jumps[cell]) {
+                        round[cell] = round[gone] + 1
+                        queue[end++] = cell
+                    }
+                    x -= dx[d]
+                    y -= dy[d]
+                }
+            }
+        }
+        rounds = if (end == 0) 0 else round[queue[end - 1]] + 1
+        return end == count
+    }
+}
+
+/**
+ * How strongly a board is cleared from the outside in: the correlation between how far an arrow is from
  * the edge and the round in which it can leave. Near 1, peeling the board like an onion always works. Near 0,
  * the distance to the edge says nothing.
  */
 fun Board.ringness(): Double {
-    val rounds = rounds()
+    val rounds = checkNotNull(rounds()) { "This board can't be solved" }
     val arrows = arrows()
     val depth = arrows.map { minOf(it.x, it.y, cols - 1 - it.x, rows - 1 - it.y).toDouble() }
     val round = arrows.map { rounds.getValue(it.id).toDouble() }
@@ -286,17 +348,17 @@ fun Board.peelMistakes(): Double {
     val total = copy.count
     if (total == 0) return 0.0
     val left = copy.arrows().sortedBy { minOf(it.x, it.y, cols - 1 - it.x, rows - 1 - it.y) }.toMutableList()
-    /** What each arrow was last seen to be blocked by. */
-    val blockedBy = HashMap<Int, Arrow>()
+    /** What was in the way of each arrow when it was last tried. */
+    val seen = HashMap<Int, List<Arrow>>()
     var mistakes = 0
     while (left.isNotEmpty()) {
-        val a = left.firstOrNull { a -> blockedBy[a.id].let { it == null || copy[it.x, it.y] !== it } } ?: return 0.0
-        val blocker = copy.blocker(a)
-        if (blocker == null) {
+        val a = left.firstOrNull { a -> seen[a.id].let { it == null || it.any { b -> copy[b.x, b.y] !== b } } } ?: return 0.0
+        val ahead = copy.ahead(a, a.jumps + 1)
+        if (ahead.size <= a.jumps) {
             copy.remove(a)
             left.remove(a)
         } else {
-            blockedBy[a.id] = blocker
+            seen[a.id] = ahead
             mistakes++
         }
     }
@@ -333,30 +395,26 @@ object LevelGenerator {
         val candidates: Int,
         /** Arrows that can be tapped safely at the start, if the board allows so few. 0 leaves it to chance. */
         val safe: Int,
-        /** How often each length is tried, starting with one cell. */
-        val lengths: List<Int>,
-        /** Share of the arrows of three cells or more that are bent. */
-        val bent: Double = 0.0,
-        /** Most corners of a bent arrow. One makes an L, more make a snake. */
-        val maxBends: Int = 0
+        /** Share of the arrows that are paper planes. */
+        val planes: Double
     )
 
-    /** Up to 12 cells. */
-    private val SNAKES = listOf(14, 16, 16, 14, 10, 8, 6, 5, 4, 3, 2, 2)
+    /** The first level with paper planes. The ones before teach the basic rule. */
+    const val PLANES_FROM = 3
 
     private fun spec(level: Int): Spec {
         val tier = Tier.of(level)
         val p = LevelPlan.progress(level)
         fun ramp(from: Double, to: Double) = from + (to - from) * p
-        fun spec(fill: Double, trap: Double, candidates: Int, safe: Int, lengths: List<Int>, bent: Double = 0.0, maxBends: Int = 0) =
-            Spec(tier.cols, tier.rows, fill, trap, candidates, safe, lengths, bent, maxBends)
+        fun spec(fill: Double, trap: Double, candidates: Int, safe: Int, planes: Double) =
+            Spec(tier.cols, tier.rows, fill, trap, candidates, safe, if (level < PLANES_FROM) 0.0 else planes)
         return when (tier) {
-            Tier.EASY -> spec(ramp(0.45, 0.75), ramp(0.0, 0.35), 1, 0, listOf(1))
-            Tier.MEDIUM -> spec(ramp(0.75, 0.85), ramp(0.40, 0.60), 3, ramp(12.0, 9.0).toInt(), listOf(30, 35, 35))
-            Tier.HARD -> spec(0.88, ramp(0.65, 0.80), 3, ramp(10.0, 7.0).toInt(), listOf(25, 25, 25, 25), 0.35, 1)
-            Tier.SUPER_HARD -> spec(0.90, ramp(0.85, 0.93), 3, ramp(7.0, 4.0).toInt(), listOf(22, 20, 20, 20, 18), 0.45, 1)
-            Tier.EXTREME -> spec(0.93, ramp(0.98, 1.0), 5, ramp(4.0, 2.0).toInt(), SNAKES, 0.6, 4)
-            Tier.SUPER_EXTREME -> spec(0.93, 1.0, 5, 2, SNAKES, 0.65, 5)
+            Tier.EASY -> spec(ramp(0.45, 0.75), ramp(0.0, 0.35), 1, 0, 0.12)
+            Tier.MEDIUM -> spec(ramp(0.68, 0.76), ramp(0.40, 0.60), 3, ramp(10.0, 8.0).toInt(), 0.14)
+            Tier.HARD -> spec(ramp(0.70, 0.76), ramp(0.65, 0.80), 3, ramp(9.0, 7.0).toInt(), 0.15)
+            Tier.SUPER_HARD -> spec(ramp(0.70, 0.76), ramp(0.85, 0.93), 3, ramp(7.0, 5.0).toInt(), 0.16)
+            Tier.EXTREME -> spec(ramp(0.72, 0.78), ramp(0.98, 1.0), 5, ramp(5.0, 3.0).toInt(), 0.17)
+            Tier.SUPER_EXTREME -> spec(0.80, 1.0, 5, 3, 0.18)
         }
     }
 
@@ -372,10 +430,11 @@ object LevelGenerator {
     }
 
     /**
-     * Builds the level in two steps. [build] places arrows in reverse removal order: each new one only gets a
-     * place where the path in front of its head is clear, so it can only be blocked by newer ones. [finish]
+     * Builds the level in three steps. [build] places arrows in reverse removal order: each new one only gets a
+     * place where the path in front of it is clear, so it can only be blocked by newer ones. [finish]
      * then adds and turns arrows anywhere, but only if nothing in their path has to wait for them. Either way
      * "has to wait for" never forms a loop, so the board is solvable from any state the player can reach.
+     * [addPlanes] then turns some blocks into paper planes, and solves the board after each one.
      *
      * Several candidate boards are built. The one kept has few safe moves, at the start and per round after
      * that, and can't simply be cleared from the outside in.
@@ -390,11 +449,12 @@ object LevelGenerator {
         val rnd = Random(level * 7919L + 104729L)
         val spec = spec(level)
         val layout = layout(level)
-        if (spec.candidates == 1) return build(spec, layout, rnd)
-        return (1..spec.candidates).map { build(spec, layout, rnd) }.minBy { b ->
+        val board = if (spec.candidates == 1) build(spec, layout, rnd) else (1..spec.candidates).map { build(spec, layout, rnd) }.minBy { b ->
             val d = b.analyze()!!
             (2.0 * d.freeAtStart + d.arrows.toDouble() / d.rounds) / d.arrows + RING_COST * b.ringness().coerceAtLeast(0.0)
         }
+        addPlanes(board, spec, rnd)
+        return board
     }
 
     private const val RING_COST = 0.3
@@ -402,6 +462,8 @@ object LevelGenerator {
     private const val BASE_FILL = 0.55
     /** How many places are compared for an arrow that should block others. */
     private const val TRIES = 80
+    /** How many places are compared for a paper plane. */
+    private const val PLANE_TRIES = 12
 
     /** From 0 to 1 per cell: how late it should be cleared. */
     private fun landscape(layout: Layout, cols: Int, rows: Int, rnd: Random): DoubleArray {
@@ -467,47 +529,38 @@ object LevelGenerator {
         val placed = ArrayList<Arrow>()
         /** The arrows nothing is in the way of yet. */
         val free = ArrayList<Arrow>()
-        var filled = 0
-        // Every cell and direction a head could have, as cell * 4 + direction.
+        // Every cell and direction an arrow could have, as cell * 4 + direction.
         val spots = IntArray(cols * rows * 4) { it }
 
-        while (filled < goal) {
+        while (placed.size < goal) {
             val smart = rnd.nextDouble() < spec.trap
-            var length = pick(spec.lengths, rnd).coerceAtMost(goal - filled)
-            var bends = if (length >= 3 && rnd.nextDouble() < spec.bent) 1 + rnd.nextInt(minOf(spec.maxBends, length - 2)) else 0
             var best: Arrow? = null
-            while (best == null && length > 0) {
-                var bestScore = Double.NEGATIVE_INFINITY
-                var tries = 0
-                // Goes through the spots in a random order, shuffling only as far as needed.
-                for (i in spots.indices) {
-                    val j = i + rnd.nextInt(spots.size - i)
-                    val spot = spots[j]
-                    spots[j] = spots[i]
-                    spots[i] = spot
-                    val x = spot / 4 % cols
-                    val y = spot / 4 / cols
-                    val dir = Dir.entries[spot % 4]
-                    if (board[x, y] != null || board.blockerFrom(x, y, dir) != null) continue
-                    val steps = body(board, x, y, dir, length, bends, rnd) ?: continue
-                    val arrow = Arrow(placed.size, x, y, dir, steps)
-                    val score = if (smart) score(arrow, free, late, cols, rows) + rnd.nextDouble() * 0.5 else 0.0
-                    if (score > bestScore) {
-                        bestScore = score
-                        best = arrow
-                    }
-                    if (++tries == if (smart) TRIES else 1) break
+            var bestScore = Double.NEGATIVE_INFINITY
+            var tries = 0
+            // Goes through the spots in a random order, shuffling only as far as needed.
+            for (i in spots.indices) {
+                val j = i + rnd.nextInt(spots.size - i)
+                val spot = spots[j]
+                spots[j] = spots[i]
+                spots[i] = spot
+                val x = spot / 4 % cols
+                val y = spot / 4 / cols
+                val dir = Dir.entries[spot % 4]
+                if (board[x, y] != null || !board.clearFrom(x, y, dir)) continue
+                val arrow = Arrow(placed.size, x, y, dir)
+                val score = if (smart) score(arrow, free, late, cols, rows) + rnd.nextDouble() * 0.5 else 0.0
+                if (score > bestScore) {
+                    bestScore = score
+                    best = arrow
                 }
-                // Nothing fits: try without corners, then shorter.
-                if (bends > 0) bends-- else length--
+                if (++tries == if (smart) TRIES else 1) break
             }
             val arrow = best ?: break // no cell has a clear path left
 
-            free.removeAll { hits(it, arrow) }
+            free.removeAll { inPath(it, arrow.x, arrow.y) }
             board.place(arrow)
             placed += arrow
             free += arrow
-            filled += arrow.length
         }
         return finish(cols, rows, placed, spec, rnd)
     }
@@ -524,11 +577,10 @@ object LevelGenerator {
             waits.set(a)
         }
         if (spec.safe == 0) return board
-        var filled = placed.sumOf { it.length }
         val goal = (cols * rows * spec.fill).toInt()
 
         val holes = (0 until cols * rows).shuffled(rnd).toMutableList()
-        while (filled < goal && holes.isNotEmpty()) {
+        while (board.count < goal && holes.isNotEmpty()) {
             // While too many arrows are free, start with the cells in front of them, so that they have to wait.
             val gates = waits.free().takeIf { it.size > spec.safe }.orEmpty()
             val cell = holes.firstOrNull { i -> board[i % cols, i / cols] == null && gates.any { inPath(it, i % cols, i / cols) } } ?: holes.first()
@@ -537,31 +589,56 @@ object LevelGenerator {
             val y = cell / cols
             if (board[x, y] != null) continue
             val rounds = waits.rounds()
-            var length = pick(spec.lengths, rnd)
-            while (length > 0) {
-                val bends = if (length >= 3 && rnd.nextDouble() < spec.bent) 1 + rnd.nextInt(minOf(spec.maxBends, length - 2)) else 0
-                val options = Dir.entries.mapNotNull { dir -> body(board, x, y, dir, length, bends, rnd)?.let { Arrow(waits.size, x, y, dir, it) } }
-                val arrow = waits.best(options, rounds, rnd)
-                if (arrow != null) {
-                    board.place(arrow)
-                    waits.set(arrow)
-                    filled += arrow.length
-                    break
-                }
-                length--
-            }
+            val arrow = waits.best(Dir.entries.map { Arrow(waits.size, x, y, it) }, rounds, rnd) ?: continue
+            board.place(arrow)
+            waits.set(arrow)
         }
 
         var free = waits.free()
         while (free.size > spec.safe) {
             val rounds = waits.rounds()
-            val (old, new) = free.shuffled(rnd).firstNotNullOfOrNull { a -> waits.best(turns(a), rounds, rnd)?.let { a to it } } ?: break
+            val (old, new) = free.shuffled(rnd).firstNotNullOfOrNull { a -> waits.best(Dir.entries.filter { it != a.dir }.map { Arrow(a.id, a.x, a.y, it) }, rounds, rnd)?.let { a to it } } ?: break
             board.remove(old)
             board.place(new)
             waits.set(new)
             free = waits.free()
         }
         return board
+    }
+
+    /**
+     * Turns some blocks into paper planes, pointing where there is something to jump over. Two pieces that point
+     * at each other are fine now, as long as one of them is a plane. The places that keep the board hardest win.
+     */
+    private fun addPlanes(board: Board, spec: Spec, rnd: Random) {
+        val goal = (board.count * spec.planes).toInt()
+        val solver = Solver(board)
+        /** More free arrows than this make the board too easy. Without a target it doesn't matter. */
+        val mostFree = if (spec.safe == 0) Int.MAX_VALUE else spec.safe + goal / 8
+        repeat(goal) {
+            var best: Pair<Arrow, Arrow>? = null
+            var bestScore = Double.NEGATIVE_INFINITY
+            val blocks = board.arrows().filter { !it.plane }
+            repeat(PLANE_TRIES) {
+                val old = blocks.random(rnd)
+                val new = Arrow(old.id, old.x, old.y, Dir.entries.random(rnd), plane = true)
+                val first = board.ahead(new, 1).firstOrNull() ?: return@repeat
+                solver.set(new)
+                val solvable = solver.solve()
+                solver.set(old)
+                if (!solvable) return@repeat
+                val facing = first.dir.dx == -new.dir.dx && first.dir.dy == -new.dir.dy
+                val score = solver.rounds * 0.5 - 3.0 * (solver.freeAtStart - mostFree).coerceAtLeast(0) + (if (facing) 3.0 else 0.0) + rnd.nextDouble() * 2.0
+                if (score > bestScore) {
+                    bestScore = score
+                    best = old to new
+                }
+            }
+            val (old, new) = best ?: return@repeat
+            board.remove(old)
+            board.place(new)
+            solver.set(new)
+        }
     }
 
     /** Which arrows of [board] wait for which. The ids of the arrows are their index. */
@@ -592,7 +669,7 @@ object LevelGenerator {
             return rounds
         }
 
-        /** Adds an arrow that is on the board, or replaces a free one with the same id by one on the same cells. */
+        /** Adds an arrow that is on the board, or replaces a free one with the same id by one on the same cell. */
         fun set(a: Arrow) {
             val waiting = waitingFor(a)
             if (a.id == size) {
@@ -638,14 +715,13 @@ object LevelGenerator {
         }
 
         /** The arrows that have [a] in their path. */
-        private fun waitingFor(a: Arrow) = BitSet().also { all -> for (c in a.cells) all.or(watchers[c.y * board.cols + c.x]) }
+        private fun waitingFor(a: Arrow) = watchers[a.y * board.cols + a.x].clone() as BitSet
 
-        /** The option that has to wait the longest without making a loop, or null. The options cover the same cells or none yet. */
+        /** The option that has to wait the longest without making a loop, or null. The options are all on the same cell. */
         fun best(options: List<Arrow>, rounds: IntArray, rnd: Random): Arrow? {
             var best: Arrow? = null
             var bestScore = Double.NEGATIVE_INFINITY
             for (o in options) {
-                if (hits(o, o)) continue
                 val path = path(o)
                 if (path.isEmpty) continue
                 val waiting = waitingFor(o)
@@ -666,20 +742,13 @@ object LevelGenerator {
         }
     }
 
-    /** The other ways an arrow can point while covering the same cells. */
-    private fun turns(a: Arrow): List<Arrow> {
-        if (a.length == 1) return Dir.entries.filter { it != a.dir }.map { Arrow(a.id, a.x, a.y, it) }
-        val tail = a.cells.last()
-        return listOf(Arrow(a.id, tail.x, tail.y, a.steps.last(), a.steps.reversed().map { it.opposite }))
-    }
-
     /** How good a trap [a] is. */
     private fun score(
         a: Arrow, free: List<Arrow>, late: DoubleArray, cols: Int, rows: Int
     ): Double {
         var blocks = 0
         var distance = 0
-        for (f in free) if (hits(f, a)) {
+        for (f in free) if (inPath(f, a.x, a.y)) {
             blocks++
             distance += abs(f.x - a.x) + abs(f.y - a.y)
         }
@@ -697,48 +766,7 @@ object LevelGenerator {
             (if (path == 0) -8.0 else path * 0.25)
     }
 
-    /** True if [a] covers a cell in front of [f]'s head. */
-    private fun hits(f: Arrow, a: Arrow): Boolean {
-        for (i in 0 until a.length) if (inPath(f, a.cells[i].x, a.cells[i].y)) return true
-        return false
-    }
-
-    /** True if the cell at ([x], [y]) is in front of [f]'s head. */
+    /** True if the cell at ([x], [y]) is in front of [f]. */
     private fun inPath(f: Arrow, x: Int, y: Int): Boolean =
         if (f.dir.dx == 0) x == f.x && (y - f.y) * f.dir.dy > 0 else y == f.y && (x - f.x) * f.dir.dx > 0
-
-    /** An index of [weights] plus one, picked by weight. */
-    private fun pick(weights: List<Int>, rnd: Random): Int {
-        var left = rnd.nextInt(weights.sum())
-        return 1 + weights.indexOfFirst { left -= it; left < 0 }
-    }
-
-    /**
-     * Lays a body of [length] cells with exactly [bends] corners behind a head at ([x], [y]), and returns the
-     * steps from the head to the tail. Returns null if a random try doesn't fit.
-     */
-    private fun body(board: Board, x: Int, y: Int, dir: Dir, length: Int, bends: Int, rnd: Random): List<Dir>? {
-        if (length == 1) return emptyList()
-        val steps = ArrayList<Dir>(length - 1)
-        val used = ArrayList<Cell>(length)
-        used += Cell(x, y)
-        var step = dir.opposite
-        var turnsLeft = bends
-        for (i in 1 until length) {
-            // The cell behind the head is always straight, and every step left may be needed for a corner.
-            val stepsLeft = length - i
-            if (i > 1 && turnsLeft > 0 && rnd.nextInt(stepsLeft) < turnsLeft) {
-                val left = rnd.nextBoolean()
-                step = Dir.entries.filter { (it.dx == 0) != (step.dx == 0) }[if (left) 0 else 1]
-                turnsLeft--
-            }
-            val c = Cell(used.last().x + step.dx, used.last().y + step.dy)
-            if (!board.inside(c.x, c.y) || board[c.x, c.y] != null || c in used) return null
-            // It must not stand in its own way.
-            if (if (dir.dx == 0) c.x == x && (c.y - y) * dir.dy > 0 else c.y == y && (c.x - x) * dir.dx > 0) return null
-            used += c
-            steps += step
-        }
-        return steps
-    }
 }

@@ -112,9 +112,9 @@ class GameView(context: Context) : View(context) {
         /** Height of the tip for new players, between the board and the buttons. */
         const val TIP_DP = 52f
         /** Goes up when the boards change so much that old times can't be compared any more. */
-        const val BOARDS = 4
-        const val TIP_1 = "Tap an arrow to send it off the board."
-        const val TIP_2 = "If another arrow is in its way, you lose a heart."
+        const val BOARDS = 5
+        val FIRST_TIP = "Tap an arrow to send it off the board." to "If another arrow is in its way, you lose a heart."
+        val PLANE_TIP = "Paper planes can jump over one piece in their way." to "Two in the way still block them."
         const val ARROW_ID = 1000
         const val DAY_ID = 3000 // + day of the month
         const val LEVEL_ID = 10_000 // + level number
@@ -123,15 +123,16 @@ class GameView(context: Context) : View(context) {
         val GEAR_TOOTH = listOf(-14f to false, -8.5f to true, 8.5f to true, 14f to false)
         val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-        /** How much bigger than [arrowPath] arrows are drawn. */
-        const val HEAD = 1.35f
-        /** Thickness of an arrow's body in cells, the same as the shaft of [arrowPath] with its outline. */
-        const val SHAFT = 0.13f * HEAD
-
         /** Middle of the title on the home screen, as a share of the height. */
         const val TITLE_Y = 0.3f
 
         const val DEVELOPER = "Vamsi Anil Modali"
+    }
+
+    /** Mixes [c] with white. */
+    private fun lighten(c: Int, f: Float): Int {
+        fun up(v: Int) = (v + (255 - v) * f).toInt()
+        return Color.rgb(up(Color.red(c)), up(Color.green(c)), up(Color.blue(c)))
     }
 
     private fun shade(c: Int, f: Float) =
@@ -257,7 +258,7 @@ class GameView(context: Context) : View(context) {
 
     // ---- timer ----
     private val clock = GameClock { SystemClock.uptimeMillis() }
-    /** False for a level saved before there was a timer, or on a board from before 4.0.0. It can't set a best. */
+    /** False for a level saved before there was a timer, or on a board from before 5.0.0. It can't set a best. */
     private var timed = true
     private var newBest = false
     private val tick = Runnable { invalidate() }
@@ -279,19 +280,20 @@ class GameView(context: Context) : View(context) {
     private val haptics = Haptics(context).also { it.enabled = prefs.getBoolean("vibration", true) }
 
     // ---- animation state ----
-    private class Flyer(val arrow: Arrow, val start: Long)
+    private class Flyer(val arrow: Arrow, val start: Long, val jumps: Boolean)
     private class Particle(
         var x: Float, var y: Float, var vx: Float, var vy: Float,
         val color: Int, val born: Long, val life: Long, val size: Float
     )
-    private class Deco(var x: Float, var y: Float, val dir: Dir, val speed: Float, val size: Float)
+    private class Deco(var x: Float, var y: Float, val dir: Dir, val plane: Boolean, val speed: Float, val size: Float)
 
     private val flyers = ArrayList<Flyer>()
     private val particles = ArrayList<Particle>()
     private val decos = ArrayList<Deco>()
     private var shakeId = -1
     private var shakeStart = 0L
-    private var flashId = -1
+    /** The pieces that stopped the last one tapped. */
+    private var flashIds = emptySet<Int>()
     private var flashStart = 0L
     private var hintId = -1
     private var hintStart = 0L
@@ -335,7 +337,7 @@ class GameView(context: Context) : View(context) {
     private val themeBtn = RectF()
     private val helpItem = RectF()
     private val homeHelpItem = RectF()
-    /** Where new players see how to play, on level 1 until they clear it. */
+    /** Where new players see how to play, on the levels with a [levelTip]. */
     private val tipRect = RectF()
     private val privacyItem = RectF()
     private val homePrivacyItem = RectF()
@@ -386,8 +388,20 @@ class GameView(context: Context) : View(context) {
 
     /** Right-pointing arrow in a 100×100 box centred on the origin. */
     private val arrowPath = Path().apply {
-        moveTo(-26f, -4f); lineTo(4f, -4f); lineTo(4f, -17f); lineTo(27f, 0f)
-        lineTo(4f, 17f); lineTo(4f, 4f); lineTo(-26f, 4f); close()
+        moveTo(-26f, -7f); lineTo(4f, -7f); lineTo(4f, -20f); lineTo(27f, 0f)
+        lineTo(4f, 20f); lineTo(4f, 7f); lineTo(-26f, 7f); close()
+    }
+
+    /** A right-pointing paper plane seen from above, in the same box: its shape, its two wings and the fold between them. */
+    private val planePath = polygon(42f, 0f, -36f, -36f, -24f, 0f, -36f, 36f)
+    private val leftWing = polygon(42f, 0f, -36f, -36f, -24f, -5f)
+    private val rightWing = polygon(42f, 0f, -36f, 36f, -24f, 5f)
+    private val planeFold = polygon(36f, 0f, -25f, -4f, -36f, 0f, -25f, 4f)
+
+    private fun polygon(vararg p: Float) = Path().apply {
+        moveTo(p[0], p[1])
+        for (i in 2 until p.size step 2) lineTo(p[i], p[i + 1])
+        close()
     }
 
     private val a11y = GameAccessibility(this, ::a11yItems, ::handleTap)
@@ -438,7 +452,15 @@ class GameView(context: Context) : View(context) {
         return if (fit < 1f) fit.coerceAtLeast(0.3f) else min(wDp / 480f, hDp / 900f).coerceIn(1f, 2f)
     }
 
-    private fun showsTip() = level == 1 && stars[1] == 0
+    /** What new players see on the levels that bring something new, until they clear them. */
+    private fun levelTip(): Pair<String, String>? = when {
+        level < 1 || stars[level] > 0 -> null
+        level == 1 -> FIRST_TIP
+        level == LevelGenerator.PLANES_FROM -> PLANE_TIP
+        else -> null
+    }
+
+    private fun showsTip() = levelTip() != null
 
     private fun doLayout() {
         val w = width.toFloat()
@@ -527,7 +549,7 @@ class GameView(context: Context) : View(context) {
         repeat(16) {
             decos += Deco(
                 fx.nextFloat() * width, fx.nextFloat() * height,
-                Dir.entries.random(fx), dp(14f + fx.nextFloat() * 26f), dp(34f + fx.nextFloat() * 30f)
+                Dir.entries.random(fx), it % 3 == 0, dp(14f + fx.nextFloat() * 26f), dp(34f + fx.nextFloat() * 30f)
             )
         }
     }
@@ -580,7 +602,7 @@ class GameView(context: Context) : View(context) {
         hintsLeft = Tier.of(level).hints
         flyers.clear()
         particles.clear()
-        shakeId = -1; flashId = -1; hintId = -1
+        shakeId = -1; flashIds = emptySet(); hintId = -1
         state = State.PLAYING
         menuOpen = false
         paused = false
@@ -781,7 +803,7 @@ class GameView(context: Context) : View(context) {
         newBest = false
         flyers.clear()
         particles.clear()
-        shakeId = -1; flashId = -1
+        shakeId = -1; flashIds = emptySet()
         level = saved.level
         board = saved.board
         difficulty = saved.difficulty
@@ -901,11 +923,18 @@ class GameView(context: Context) : View(context) {
         return RectF(x + dp(3f), y + dp(3f), x + w - dp(3f), y + h - dp(3f))
     }
 
-    /** Personal bests from before 4.0.0 were set on other boards, so they start again. */
+    /**
+     * Personal bests from before 5.0.0 were set on other boards, so they start again. Levels in progress with
+     * long arrows can't be continued.
+     */
     private fun resetOldBests() {
         if (prefs.getInt("boards", 0) >= BOARDS) return
         val e = prefs.edit().putInt("boards", BOARDS)
         Tier.entries.forEach { e.remove("best_${it.name}") }
+        for ((key, value) in prefs.all) {
+            val isSave = key == SAVED_GAME || key.startsWith(SAVED_LEVEL) || (key.startsWith(SAVED_DAILY) && value is String)
+            if (isSave && value is String && SavedGame.decode(value, MAX_HEARTS) == null) e.remove(key)
+        }
         e.apply()
     }
 
@@ -988,20 +1017,20 @@ class GameView(context: Context) : View(context) {
         val a = arrowAt(x, y) ?: return
         if (flyers.any { it.arrow === a }) return
 
-        val blocker = b.blocker(a)
-        if (blocker == null) {
+        val ahead = b.ahead(a, a.jumps + 1)
+        if (ahead.size <= a.jumps) {
             b.remove(a)
             syncClock()
-            flyers += Flyer(a, now)
+            flyers += Flyer(a, now, jumps = ahead.isNotEmpty())
             burst(boardLeft + cell * (a.x + 0.5f), boardTop + cell * (a.y + 0.5f), theme.arrow(a.dir), now, 10)
             if (hintId == a.id) hintId = -1
             if (shakeId == a.id) shakeId = -1
             if (haptics.enabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            sfx.pop()
-            if (b.count > 0) announce("Escaped. ${arrowsLeft(b)}")
+            if (a.plane) sfx.whoosh() else sfx.pop()
+            if (b.count > 0) announce("${if (ahead.isEmpty()) "Escaped" else "Jumped and escaped"}. ${arrowsLeft(b)}")
         } else {
             shakeId = a.id; shakeStart = now
-            flashId = blocker.id; flashStart = now
+            flashIds = ahead.map { it.id }.toSet(); flashStart = now
             hearts--
             mistakes++
             haptics.wrong()
@@ -1016,7 +1045,7 @@ class GameView(context: Context) : View(context) {
             }
             prepareAd()
             announce(
-                "Blocked by the arrow at row ${blocker.y + 1}, column ${blocker.x + 1}. " +
+                "Blocked by ${ahead.joinToString(" and ") { "row ${it.y + 1}, column ${it.x + 1}" }}. " +
                     if (hearts > 0) heartsLabel() else overlayLabel()
             )
         }
@@ -1449,20 +1478,14 @@ class GameView(context: Context) : View(context) {
     @Suppress("DEPRECATION")
     private fun announce(message: String) = announceForAccessibility(message)
 
-    private fun arrowsLeft(b: Board) = if (b.count == 1) "1 arrow left" else "${b.count} arrows left"
+    private fun arrowsLeft(b: Board) = "${b.count} left"
 
     private fun clearedLabel() = "${stars.count { it > 0 }} of $TOTAL cleared"
 
     private fun heartsLabel() = if (hearts == 1) "1 heart left" else "$hearts hearts left"
 
-    private fun arrowLabel(a: Arrow): String {
-        val shape = when {
-            a.length == 1 -> ""
-            a.bends == 0 -> ", ${a.length} cells long"
-            else -> ", ${a.length} cells long, bent"
-        }
-        return "${a.dir.name.lowercase()} arrow$shape, ${if (a.length > 1) "head at " else ""}row ${a.y + 1}, column ${a.x + 1}"
-    }
+    private fun arrowLabel(a: Arrow) =
+        "${a.dir.name.lowercase()} ${if (a.plane) "paper plane" else "arrow"}, row ${a.y + 1}, column ${a.x + 1}"
 
     private fun statusLabel(): String {
         val b = board ?: return ""
@@ -1700,16 +1723,13 @@ class GameView(context: Context) : View(context) {
             STATUS_ID, statusLabel(),
             RectF(menuBtn.right + dp(8f), menuBtn.top, w - dp(8f), menuBtn.bottom), clickable = false
         )
-        if (showsTip()) items += A11yItem(TIP_ID, "$TIP_1 $TIP_2", tipRect, clickable = false)
+        levelTip()?.let { (first, second) -> items += A11yItem(TIP_ID, "$first $second", tipRect, clickable = false) }
         if (showZoom()) items += A11yItem(ZOOM_ID, if (camera.zoom > 1f) "Show whole board" else "Zoom in", zoomBtn)
         board?.arrows()?.forEach { a ->
-            // A tap goes to the middle of these bounds, so for a bent arrow they are only its head.
-            val cells = if (a.bends == 0) a.cells else a.cells.take(1)
+            val left = boardLeft + cell * a.x
+            val top = boardTop + cell * a.y
             val hint = if (a.id == hintId) ", hint, safe to tap" else ""
-            val bounds = RectF(
-                boardLeft + cell * cells.minOf { it.x }, boardTop + cell * cells.minOf { it.y },
-                boardLeft + cell * (cells.maxOf { it.x } + 1), boardTop + cell * (cells.maxOf { it.y } + 1)
-            )
+            val bounds = RectF(left, top, left + cell, top + cell)
             // When zoomed in, only offer the arrows that can be seen.
             if (playArea.contains(bounds.centerX(), bounds.centerY()) && bounds.intersect(playArea)) {
                 items += A11yItem(ARROW_ID + a.id, arrowLabel(a) + hint, bounds)
@@ -1777,7 +1797,7 @@ class GameView(context: Context) : View(context) {
             val m = d.size
             if (d.x < -m) d.x = w + m else if (d.x > w + m) d.x = -m
             if (d.y < -m) d.y = h + m else if (d.y > h + m) d.y = -m
-            drawHead(c, d.dir, d.x, d.y, d.size, 70)
+            if (d.plane) drawPlane(c, d.dir, d.x, d.y, d.size, 90) else drawTile(c, d.dir, d.x, d.y, d.size, 40)
         }
 
         drawMenuButton(c)
@@ -2201,7 +2221,7 @@ class GameView(context: Context) : View(context) {
         drawCentered(c, title, w / 2f, menuBtn.centerY() - dp(6f))
         text.color = theme.muted
         text.textSize = dp(13f)
-        // Draw "N arrows left · " in grey and the difficulty in its own colour, centred together.
+        // Draw "N left · " in grey and the difficulty in its own colour, centred together.
         val sub = "${arrowsLeft(b)}  ·  "
         val full = sub + tier.label
         fitText(full, hudWidth)
@@ -2247,15 +2267,16 @@ class GameView(context: Context) : View(context) {
 
         if (showZoom()) drawZoomButton(c)
 
-        if (showsTip() && state == State.PLAYING) {
+        val levelTip = levelTip()
+        if (levelTip != null && state == State.PLAYING) {
             text.color = theme.text
             text.textSize = dp(16f)
-            fitText(TIP_1, tipRect.width())
-            drawCentered(c, TIP_1, w / 2f, tipRect.top + dp(14f))
+            fitText(levelTip.first, tipRect.width())
+            drawCentered(c, levelTip.first, w / 2f, tipRect.top + dp(14f))
             text.color = theme.muted
             text.textSize = dp(14f)
-            fitText(TIP_2, tipRect.width())
-            drawCentered(c, TIP_2, w / 2f, tipRect.top + dp(37f))
+            fitText(levelTip.second, tipRect.width())
+            drawCentered(c, levelTip.second, w / 2f, tipRect.top + dp(37f))
         }
 
         // Board panel with a dot at each cell. A zoomed board stays inside its area.
@@ -2282,26 +2303,26 @@ class GameView(context: Context) : View(context) {
             // pop-in
             val appearT = ((now - levelStart - (a.x + a.y) * 28L) / 320f).coerceIn(0f, 1f)
             if (appearT <= 0f) continue
-            drawArrow(c, a, bump(a, now), easeOutBack(appearT))
+            drawPiece(c, a, bump(a, now), easeOutBack(appearT))
         }
         // Outlines go on top of all arrows.
         for (a in arrows) {
-            if (a.id == flashId) {
+            if (a.id in flashIds) {
                 val t = (now - flashStart) / 650f
                 if (t < 1f) {
                     stroke.color = theme.danger
                     stroke.alpha = ((1f - t) * 255).toInt()
                     stroke.strokeWidth = dp(4f)
-                    c.drawPath(outline(a, bump(a, now), 0.46f + 0.06f * t), stroke)
+                    drawOutline(c, a, bump(a, now), 0.46f + 0.06f * t)
                     stroke.alpha = 255
-                } else flashId = -1
+                } else flashIds = emptySet()
             }
             if (a.id == hintId) {
                 val p = 0.5f + 0.5f * sin((now - hintStart) / 180f)
                 stroke.color = theme.text
                 stroke.alpha = (120 + 135 * p).toInt()
                 stroke.strokeWidth = dp(3f)
-                c.drawPath(outline(a, bump(a, now), 0.47f + 0.04f * p), stroke)
+                drawOutline(c, a, bump(a, now), 0.47f + 0.04f * p)
                 stroke.alpha = 255
             }
         }
@@ -2313,25 +2334,28 @@ class GameView(context: Context) : View(context) {
         while (it.hasNext()) {
             val f = it.next()
             val t = (now - f.start) / 1000f
-            val v0 = cell * 7f
-            val acc = cell * 70f
-            val dist = v0 * t + 0.5f * acc * t * t
-            // The tail leaves last. It is behind the head by the length of the body.
             val a = f.arrow
-            val tail = dist - cell * (a.length - 1)
-            val tx = boardLeft + cell * (a.x + 0.5f) + a.dir.dx * tail
-            val ty = boardTop + cell * (a.y + 0.5f) + a.dir.dy * tail
-            if (tail > 0f && (tx < -cell || tx > width + cell || ty < -cell || ty > height + cell)) {
+            // Planes take off more slowly, so a jump can be seen.
+            val v0 = cell * if (a.plane) 5f else 7f
+            val acc = cell * if (a.plane) 32f else 70f
+            val dist = v0 * t + 0.5f * acc * t * t
+            val x = boardLeft + cell * (a.x + 0.5f) + a.dir.dx * dist
+            val y = boardTop + cell * (a.y + 0.5f) + a.dir.dy * dist
+            if (x < -cell || x > width + cell || y < -cell || y > height + cell) {
                 it.remove()
                 continue
             }
-            // trail
-            if (a.length == 1) for (k in 3 downTo 1) {
-                val tk = (t - k * 0.018f).coerceAtLeast(0f)
-                val dk = v0 * tk + 0.5f * acc * tk * tk
-                drawArrow(c, a, dk, 1f - k * 0.08f, 70 - k * 18)
+            if (a.plane) {
+                drawStreaks(c, a, x, y, dist)
+                drawPiece(c, a, dist, lift = (t * 7f).coerceAtMost(1f) * if (f.jumps) 1f else 0.4f)
+                continue
             }
-            drawArrow(c, a, dist)
+            // trail
+            for (k in 3 downTo 1) {
+                val tk = (t - k * 0.018f).coerceAtLeast(0f)
+                drawPiece(c, a, v0 * tk + 0.5f * acc * tk * tk, 1f - k * 0.08f, 70 - k * 18)
+            }
+            drawPiece(c, a, dist)
         }
 
         if (zoomed) c.restore()
@@ -2359,14 +2383,13 @@ class GameView(context: Context) : View(context) {
         val fromY = cy + a.dir.dy * cell * 0.46f
         val toX = if (a.dir.dx == 0) cx else if (a.dir.dx > 0) boardRect.right else boardRect.left
         val toY = if (a.dir.dy == 0) cy else if (a.dir.dy > 0) boardRect.bottom else boardRect.top
-        val shape = outline(a, 0f, 0.46f)
         stroke.strokeCap = Paint.Cap.ROUND
         // An outline in the background colour keeps the line visible on every tile.
         for (outline in booleanArrayOf(true, false)) {
             stroke.color = if (outline) theme.bg else theme.text
             stroke.strokeWidth = cell * 0.09f + if (outline) dp(3f) else 0f
             c.drawLine(fromX, fromY, toX, toY, stroke)
-            c.drawPath(shape, stroke)
+            drawOutline(c, a, 0f, 0.46f)
         }
     }
 
@@ -2700,86 +2723,90 @@ class GameView(context: Context) : View(context) {
         return 0f
     }
 
-    /**
-     * Where the ends and corners of [a] are on screen, as x and y in turn from the tail to the head, after it has
-     * moved [by] pixels. The body follows the head around its corners.
-     */
-    private fun trace(a: Arrow, by: Float): FloatArray {
-        val points = ArrayList<Float>()
-        fun add(x: Float, y: Float) { points += boardLeft + cell * (x + 0.5f); points += boardTop + cell * (y + 0.5f) }
-        val moved = by / cell
-        val cells = a.cells
-        val n = a.length - 1 // steps from the tail to the head
-        // The tail, somewhere between two cells, or past where the head was.
-        if (moved < n) {
-            val i = floor(moved).toInt()
-            val from = cells[n - i]
-            val to = cells[n - i - 1]
-            add(from.x + (to.x - from.x) * (moved - i), from.y + (to.y - from.y) * (moved - i))
-            for (k in i + 1 until n) if (a.steps[n - k] != a.steps[n - k - 1]) add(cells[n - k].x.toFloat(), cells[n - k].y.toFloat())
-        } else {
-            add(a.x + a.dir.dx * (moved - n), a.y + a.dir.dy * (moved - n))
-        }
-        if (n > 0) add(a.x + a.dir.dx * moved, a.y + a.dir.dy * moved)
-        return points.toFloatArray()
+    /** A square around [a] after it has moved [by] pixels, at [reach] cells from its middle. */
+    private fun drawOutline(c: Canvas, a: Arrow, by: Float, reach: Float) {
+        val cx = boardLeft + cell * (a.x + 0.5f) + a.dir.dx * by
+        val cy = boardTop + cell * (a.y + 0.5f) + a.dir.dy * by
+        val r = cell * reach
+        tmpRect.set(cx - r, cy - r, cx + r, cy + r)
+        c.drawRoundRect(tmpRect, cell * 0.16f, cell * 0.16f, stroke)
     }
 
-    /** Calls [action] with a box around each straight part of [trace], [reach] pixels bigger on every side. */
-    private inline fun eachPart(points: FloatArray, reach: Float, action: (RectF) -> Unit) {
-        for (i in 0..(points.size - 4).coerceAtLeast(0) step 2) {
-            val j = if (points.size > 2) i + 2 else i
-            tmpRect.set(
-                min(points[i], points[j]) - reach, min(points[i + 1], points[j + 1]) - reach,
-                max(points[i], points[j]) + reach, max(points[i + 1], points[j + 1]) + reach
-            )
-            action(tmpRect)
-        }
+    /** Draws [a] after it has moved [by] pixels. [lift] is how high a plane is, from 0 to 1. */
+    private fun drawPiece(c: Canvas, a: Arrow, by: Float, scale: Float = 1f, alpha: Int = 255, lift: Float = 0f) {
+        val cx = boardLeft + cell * (a.x + 0.5f) + a.dir.dx * by
+        val cy = boardTop + cell * (a.y + 0.5f) + a.dir.dy * by
+        if (a.plane) drawPlane(c, a.dir, cx, cy, cell * scale, alpha, lift) else drawTile(c, a.dir, cx, cy, cell * scale, alpha)
     }
 
-    /** The outline of [a], at [reach] cells from the middle of its body. */
-    private fun outline(a: Arrow, by: Float, reach: Float): Path {
-        val shape = Path()
-        val part = Path()
-        eachPart(trace(a, by), cell * reach) {
-            part.reset()
-            part.addRoundRect(it, cell * 0.16f, cell * 0.16f, Path.Direction.CW)
-            shape.op(part, Path.Op.UNION)
-        }
-        return shape
-    }
-
-    /** Draws [a] after it has moved [by] pixels, in the colour of its direction. It grows from its head by [scale]. */
-    private fun drawArrow(c: Canvas, a: Arrow, by: Float, scale: Float = 1f, alpha: Int = 255) {
-        val points = trace(a, by)
-        val hx = points[points.size - 2]
-        val hy = points[points.size - 1]
-        if (a.length > 1) {
-            // The body is a line as thick as the shaft of the arrow at the head.
-            tmpPath.reset()
-            tmpPath.moveTo(points[0], points[1])
-            for (i in 2 until points.size step 2) tmpPath.lineTo(points[i], points[i + 1])
-            stroke.color = theme.arrow(a.dir)
-            stroke.strokeWidth = cell * SHAFT
-            stroke.strokeCap = Paint.Cap.ROUND
-            stroke.strokeJoin = Paint.Join.ROUND
-            c.save()
-            c.scale(scale, scale, hx, hy)
-            c.drawPath(tmpPath, stroke)
-            c.restore()
-        }
-        drawHead(c, a.dir, hx, hy, cell * scale, alpha)
-    }
-
-    /** An arrow of a single cell, or the head of a longer one. [size] is the size of a cell. */
-    private fun drawHead(c: Canvas, dir: Dir, cx: Float, cy: Float, size: Float, alpha: Int) {
-        glyph.color = theme.arrow(dir)
-        glyph.alpha = alpha
+    /** A block with an arrow on it. */
+    private fun drawTile(c: Canvas, dir: Dir, cx: Float, cy: Float, size: Float, alpha: Int) {
+        val half = size * 0.42f
+        val r = size * 0.16f
+        val base = theme.block(dir)
+        // 3D lip
+        fill.color = shade(base, 0.68f)
+        fill.alpha = alpha
+        tmpRect.set(cx - half, cy - half + size * 0.06f, cx + half, cy + half + size * 0.06f)
+        c.drawRoundRect(tmpRect, r, r, fill)
+        // face
+        fill.color = base
+        fill.alpha = alpha
+        tmpRect.set(cx - half, cy - half, cx + half, cy + half)
+        c.drawRoundRect(tmpRect, r, r, fill)
+        fill.alpha = 255
         c.save()
         c.translate(cx, cy)
         c.rotate(dir.angle)
-        c.scale(size / 100f * HEAD, size / 100f * HEAD)
-        c.drawPath(arrowPath, glyph)
+        c.scale(size / 100f, size / 100f)
+        drawShape(c, arrowPath, Theme.GLYPH, alpha)
         c.restore()
+    }
+
+    /** A paper plane. The light comes from the top left, and [lift] makes it bigger and moves its shadow away. */
+    private fun drawPlane(c: Canvas, dir: Dir, cx: Float, cy: Float, size: Float, alpha: Int, lift: Float = 0f) {
+        val base = theme.arrow(dir)
+        val scale = size / 100f * (1f + 0.45f * lift)
+        c.save()
+        c.translate(cx + size * 0.2f * lift, cy + size * (0.07f + 0.4f * lift))
+        c.rotate(dir.angle)
+        c.scale(scale, scale)
+        drawShape(c, planePath, Color.BLACK, alpha * 3 / 10)
+        c.restore()
+
+        c.save()
+        c.translate(cx, cy)
+        c.rotate(dir.angle)
+        c.scale(scale, scale)
+        // The left wing is the one on the left of a plane flying up.
+        val leftIsLit = dir == Dir.UP || dir == Dir.RIGHT
+        val lit = lighten(base, 0.36f)
+        val dark = shade(base, 0.82f)
+        drawShape(c, leftWing, if (leftIsLit) lit else dark, alpha)
+        drawShape(c, rightWing, if (leftIsLit) dark else lit, alpha)
+        drawShape(c, planeFold, shade(base, 0.5f), alpha)
+        c.restore()
+    }
+
+    private fun drawShape(c: Canvas, shape: Path, color: Int, alpha: Int) {
+        glyph.color = color
+        glyph.alpha = alpha
+        c.drawPath(shape, glyph)
+    }
+
+    /** Three lines behind a plane at ([x], [y]) that has flown [dist] pixels. */
+    private fun drawStreaks(c: Canvas, a: Arrow, x: Float, y: Float, dist: Float) {
+        stroke.color = theme.arrow(a.dir)
+        stroke.alpha = 110
+        stroke.strokeWidth = cell * 0.09f
+        stroke.strokeCap = Paint.Cap.ROUND
+        for (side in -1..1) {
+            val length = min(dist, cell * if (side == 0) 2.4f else 1.5f)
+            val sx = x - a.dir.dx * cell * 0.5f - a.dir.dy * side * cell * 0.26f
+            val sy = y - a.dir.dy * cell * 0.5f + a.dir.dx * side * cell * 0.26f
+            c.drawLine(sx, sy, sx - a.dir.dx * length, sy - a.dir.dy * length, stroke)
+        }
+        stroke.alpha = 255
     }
 
     private fun drawButton(c: Canvas, r: RectF, label: String, bg: Int, fg: Int, size: Float, alpha: Int = 255) {

@@ -6,10 +6,12 @@ enum class Theme(
     val bg: Int, val panel: Int, val dot: Int,
     val text: Int, val muted: Int,
     val danger: Int, val gold: Int, val goldText: Int, val accent: Int, val accentText: Int,
-    /** Arrows pointing right, left, up and down, drawn on [panel]. */
+    /** Paper planes pointing right, left, up and down, drawn on [panel]. */
     val right: Int, val left: Int, val up: Int, val down: Int,
     /** One per [Tier], in order. */
-    val tiers: List<Int>
+    val tiers: List<Int>,
+    /** Blocks pointing right, left, up and down, if they need lighter colours than the planes for the arrow on them. */
+    private val blocks: List<Int> = listOf(right, left, up, down)
 ) {
     NIGHT(
         "Night", rgb(0x141A2E), rgb(0x1E2747), rgb(0x2C3760), rgb(0xF4F1E8), rgb(0x8A93B8),
@@ -21,7 +23,8 @@ enum class Theme(
         "Light", rgb(0xF3F1EA), rgb(0xFFFFFF), rgb(0xCDD3E3), rgb(0x1B2238), rgb(0x59628A),
         rgb(0xCF2438), rgb(0xF5BD2E), rgb(0x8A5B00), rgb(0x3DBFB5), rgb(0x0A756D),
         rgb(0xE0443C), rgb(0x0B857C), rgb(0xB87200), rgb(0x6A54E0),
-        listOf(rgb(0x0A756D), rgb(0x8A5B00), rgb(0xB84A00), rgb(0xCF2438), rgb(0x9A1FB8), rgb(0x2F55C4))
+        listOf(rgb(0x0A756D), rgb(0x8A5B00), rgb(0xB84A00), rgb(0xCF2438), rgb(0x9A1FB8), rgb(0x2F55C4)),
+        listOf(rgb(0xFF7B7B), rgb(0x4ECDC4), rgb(0xFFC94A), rgb(0xA598FF))
     ),
     OCEAN(
         "Ocean", rgb(0x06283D), rgb(0x0D3B54), rgb(0x1F5B7A), rgb(0xEAF6FA), rgb(0x9BC2D2),
@@ -45,7 +48,8 @@ enum class Theme(
         "Candy", rgb(0xFFF0F6), rgb(0xFFFFFF), rgb(0xF3C6DA), rgb(0x3A1230), rgb(0x85486F),
         rgb(0xCC1F4A), rgb(0xFFC247), rgb(0x8A5600), rgb(0xFF8FBF), rgb(0xB0246E),
         rgb(0xE0356B), rgb(0x0B82A8), rgb(0xB06F00), rgb(0x8A4FE0),
-        listOf(rgb(0x0A756D), rgb(0x8A5600), rgb(0xB84A00), rgb(0xCC1F4A), rgb(0x9A1FB8), rgb(0x2F55C4))
+        listOf(rgb(0x0A756D), rgb(0x8A5600), rgb(0xB84A00), rgb(0xCC1F4A), rgb(0x9A1FB8), rgb(0x2F55C4)),
+        listOf(rgb(0xFF86AC), rgb(0x5CCBEB), rgb(0xFFC247), rgb(0xBC9CFF))
     ),
     MIDNIGHT(
         "Midnight", rgb(0x000000), rgb(0x14161C), rgb(0x33384A), rgb(0xFFFFFF), rgb(0xA0A6B8),
@@ -68,10 +72,17 @@ enum class Theme(
         Dir.DOWN -> down
     }
 
+    fun block(dir: Dir): Int = when (dir) {
+        Dir.RIGHT -> blocks[0]
+        Dir.LEFT -> blocks[1]
+        Dir.UP -> blocks[2]
+        Dir.DOWN -> blocks[3]
+    }
+
     fun next(): Theme = entries[(ordinal + 1) % entries.size]
 
     companion object {
-        /** Labels on coloured buttons, in every theme. */
+        /** Arrows on blocks and labels on coloured buttons, in every theme. */
         const val GLYPH = 0xFF1B2238.toInt()
 
         fun named(name: String?): Theme = entries.firstOrNull { it.name == name } ?: NIGHT
