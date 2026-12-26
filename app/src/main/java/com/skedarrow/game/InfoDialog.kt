@@ -9,6 +9,10 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.text.util.Linkify
 import android.util.TypedValue
 import android.view.Gravity
@@ -25,7 +29,8 @@ import kotlin.math.min
 
 /**
  * A page of text in the colours of the game: a title, a highlighted summary, sections and a Close button.
- * [sections] holds the headings and their texts in turn.
+ * [sections] holds the headings and their texts in turn. [TIERS] in a text becomes a list of the difficulties in
+ * their colours.
  */
 class InfoDialog(
     activity: Activity,
@@ -39,6 +44,7 @@ class InfoDialog(
 ) : Dialog(activity) {
 
     private companion object {
+        const val TIERS = "{difficulties}"
         val LINK: Pattern = Pattern.compile("https://[\\w./-]*[\\w/]")
     }
 
@@ -66,7 +72,7 @@ class InfoDialog(
         }, margins(0f, 0f, 0f, 4f))
         for (i in sections.indices step 2) {
             body.addView(label(sections[i], 15f, theme.accentText, bold = true).heading(), margins(0f, 18f, 0f, 4f))
-            body.addView(label(sections[i + 1], 14f, theme.text).apply {
+            body.addView(label(withTiers(sections[i + 1]), 14f, theme.text).apply {
                 setLinkTextColor(theme.accentText)
                 Linkify.addLinks(this, Linkify.EMAIL_ADDRESSES)
                 Linkify.addLinks(this, LINK, "https://")
@@ -110,7 +116,22 @@ class InfoDialog(
 
     private fun line() = View(context).apply { setBackgroundColor(theme.dot) }
 
-    private fun label(s: String, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
+    /** Replaces [TIERS] with one line per difficulty: a stripe like in the level list, and the name. */
+    private fun withTiers(s: String): CharSequence {
+        val at = s.indexOf(TIERS)
+        if (at < 0) return s
+        val list = SpannableStringBuilder()
+        for (tier in Tier.entries) {
+            if (list.isNotEmpty()) list.append("\n")
+            val from = list.length
+            list.append("\u258C ${tier.label}")
+            list.setSpan(ForegroundColorSpan(theme.tiers[tier.ordinal]), from, list.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            list.setSpan(StyleSpan(Typeface.BOLD), from, list.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return SpannableStringBuilder(s).replace(at, at + TIERS.length, list)
+    }
+
+    private fun label(s: CharSequence, size: Float, color: Int, bold: Boolean = false) = TextView(context).apply {
         text = s
         setTextColor(color)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, size)

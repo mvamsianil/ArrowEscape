@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-3.9.1-4ECDC4)
+![Version](https://img.shields.io/badge/version-4.1.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 3.9.1** · [Download the APK](releases/Skedarrow.v3.9.1.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 4.1.0** · [Download the APK](releases/Skedarrow.v4.1.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -34,7 +34,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 | Hold to see the path (Light theme) | Ocean theme | Colour-blind theme |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/12-path.png" width="240"> | <img src="docs/screenshots/14-ocean.png" width="240"> | <img src="docs/screenshots/13-colour-blind.png" width="240"> |
-| Holding an arrow never costs a heart | Tap the button at the top of the home screen to change theme | Okabe-Ito tile colours |
+| Holding an arrow never costs a heart | Tap the button at the top of the home screen to change theme | Okabe-Ito arrow colours |
 
 | How to play | Privacy policy | New life |
 |:---:|:---:|:---:|
@@ -45,24 +45,26 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 ## How to play
 
-1. Each tile on the board has an arrow pointing **up, down, left or right**.
-2. Tap an arrow. If nothing is between it and the edge of the board, it **flies away**.
+1. The board is full of arrows pointing **up, down, left or right**.
+   Some are longer than one cell, and some are bent. They move like a snake: the body follows the head.
+2. Tap an arrow. If nothing is between its head and the edge of the board, it **flies away**.
 3. If another arrow is in the way, the move is **blocked**. The blocking arrow flashes red and you **lose a heart**.
    Not sure? **Hold** the arrow to see its path without tapping it.
-4. Clear every arrow to finish the level. You have **3 hearts** per level, or just **1** on Extreme levels.
+4. Clear every arrow to finish the level. You have **3 hearts** per level, or just **1** on Extreme and Super Extreme levels.
 
 **Stars:** 3 stars for no mistakes, 2 stars for one mistake, 1 star for two mistakes.
 
 **Time:** a timer runs while you play. Your fastest clear on each difficulty is your **Personal Best (PB)** for it.
 
-**Hint** (3 per level, 1 on Extreme) highlights an arrow you can tap safely. **Pause** stops the timer. **Restart** resets the current level, after asking you to confirm.
+**Hint** (3 per level, 1 on Extreme and Super Extreme) highlights an arrow you can tap safely. **Pause** stops the timer. **Restart** resets the current level, after asking you to confirm.
 
 ---
 
 ## Features
 
-- **5,000 levels that can always be solved.** Each level comes from a fixed seed, so level *N* is always the same board. The menu and the game show your level out of 5000.
-- **Five difficulty tiers:** Easy, Medium, Hard, Super Hard and Extreme, on boards from 6×6 to 15×15 (see [Difficulty tiers](#difficulty-tiers)).
+- **5,000 levels that can always be solved.** Each level comes from a fixed seed, so level *N* is always the same board.
+- **Long and bent arrows.** Straight ones from Medium, L shapes from Hard, and snakes of up to 12 cells on Extreme.
+- **Six difficulty tiers:** Easy, Medium, Hard, Super Hard, Extreme and Super Extreme, on boards from 7×7 to 17×22 (see [Difficulty tiers](#difficulty-tiers)).
 - **Leave a level at any time.** The back button pauses it. **Main menu** keeps it, and the home screen offers **Continue**. Restart asks first, so a stray tap can't wipe a level in progress.
 - **You can never get stuck.** Whatever order you tap in, the board can still be cleared (see [How levels are generated](#how-levels-are-generated)).
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. Daily puzzles have no timer and no PB. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
@@ -74,7 +76,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 - **Points.** Each daily puzzle gives 1 point the first time you clear it, missed dates included. You can hold up to 20, enough for two lives. Hold the balance on the home screen or in the calendar to see how points work.
 - **Ads.** One is shown after every 5 finished games, when you leave the result. A game counts when it's cleared, or left after the hearts run out; daily puzzles count too. The other kind is the one you choose to watch for a new life. The game works offline, and an ad that can't be loaded is shown at the next chance.
 - **Guide lines.** Hold an arrow to see a line along its path to the edge. Letting go doesn't tap it.
-- **Four themes:** Night, Light, Ocean and Colour-blind. The button at the top of the home screen changes them, and the choice is saved.
+- **Eight themes:** Night, Light, Ocean, Forest, Sunset, Candy, Midnight and Colour-blind. An arrow's colour shows its direction. The button at the top of the home screen changes them, and the choice is saved.
 - **Level list.** *All levels* on the home screen shows 50 levels per page with their stars and difficulty. Tap one to play it, and swipe or use the arrows to change page. The double arrows jump 500 levels.
 - **Skip a level** you're stuck on, from the ⚙ menu or after running out of hearts. You can have 3 skipped levels at a time. Clearing one gives the skip back.
 - **Progress is saved.** Unlocked levels, your best stars per level, your PBs and the level you're in the middle of (with its time) are stored on the device.
@@ -87,7 +89,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
   - **Main menu** returns to the home screen and keeps the level, with its time and hearts. From a daily puzzle it goes to the calendar.
 - **Auto-pause** when the app goes into the background.
 - **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow flies off (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
-- **Polish:** tiles pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and vibration for a wrong move or a cleared level.
+- **Polish:** arrows pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and vibration for a wrong move or a cleared level.
 - **Developer credits** at the bottom of the home screen.
 - **Custom app icon:** a gold arrow taking off with teal trails on deep blue. It's an adaptive icon with a single-colour version for themed icons on Android 13+. Three other designs are in [`docs/icons`](docs/icons).
 - **Full-screen and notch-aware,** portrait layout that scales to tablets, foldables and split screen.
@@ -97,40 +99,42 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 ## How levels are generated
 
-The generator builds each board **in reverse removal order**. Arrows are placed one at a time, and a new arrow can only face a direction whose path to the edge is **clear of every arrow already placed**.
+An arrow can leave when every cell between its head and the edge is empty. A board can be solved as long as "has to wait for" never forms a loop. Removing an arrow never blocks anything new, so then **the board can be solved from every state the player can reach**. Boards are built in two steps that both keep to this:
 
-So if arrow **B** blocks arrow **A**, then B was placed *after* A. The "blocked by" relationship always points to a newer arrow, which means it can never form a loop. There is always at least one free arrow, and removing arrows never blocks anything new, so **the board can be solved from every state the player can reach**.
+1. **Base:** about half the board is filled **in reverse removal order**. A new arrow can only go where the path in front of its head is clear, so it can only be blocked by newer ones.
+2. **Filling:** the remaining holes get arrows that can point anywhere, as long as nothing in their path has to wait for them. Then free arrows are turned to face something, where that's possible.
 
 ### Difficulty tiers
 
-| Tier | In the first 500 levels | Board | Hearts | Hints | Arrows (avg) | Safe at the start (avg) | Rounds (avg) |
-|---|---|---|---|---|---|---|---|
-| Easy | 60 | 6×6 | 3 | 3 | 16 | 9 | 4 |
-| Medium | 100 | 8×8 | 3 | 3 | 40 | 12 | 12 |
-| Hard | 120 | 10×10 | 3 | 3 | 68 | 12 | 20 |
-| Super Hard | 120 | 12×12 | 3 | 3 | 99 | 7 | 35 |
-| Extreme | 100 | 15×15 | **1** | 1 | 167 | **2** | 78 |
+| Tier | In the first 500 levels | Board | Arrow lengths | Bent arrows | Hearts | Hints | Arrows (avg) | Safe at the start (avg) | Rounds (avg) |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | 60 | 7×7 | 1 | – | 3 | 3 | 29 | 14 | 5 |
+| Medium | 100 | 9×10 | 1–3 | – | 3 | 3 | 40 | 6 | 19 |
+| Hard | 120 | 11×13 | 1–4 | L shapes | 3 | 3 | 64 | 6 | 32 |
+| Super Hard | 110 | 13×16 | 1–5 | L shapes | 3 | 3 | 88 | 5 | 43 |
+| Extreme | 80 | 15×19 | 1–12 | Snakes | **1** | 1 | 103 | **4** | 52 |
+| Super Extreme | 30 | 17×22 | 1–12 | Snakes | **1** | 1 | 134 | **5** | 62 |
 
 - **Safe at the start:** arrows you can tap without losing a heart. The fewer there are, the harder they are to find.
 - **Rounds:** how many rounds it takes to clear the board if every free arrow is removed each round. This is the length of the longest chain of dependencies.
 
 The tiers come in a random order that is the same for every player, with these rules (`LevelPlan` in `Board.kt`). The first 500 build up:
 
-- Levels 1–5 are Easy and levels 496–500 are Extreme.
-- No Extreme in the first 75 levels.
+- Levels 1–5 are Easy and levels 496–500 are Super Extreme.
+- No Extreme in the first 75 levels, and no Super Extreme in the first 300.
 - No Easy from level 376 on.
-- Only Super Hard and Extreme from level 476 on.
+- Only Super Hard, Extreme and Super Extreme from level 476 on.
 - Never more than two levels of the same tier in a row, apart from the fixed ones at each end.
 
 Later levels of a tier are harder than earlier ones.
 
-From level 501 to 5000, every 25 levels hold 2 Easy, 5 Medium, 6 Hard, 7 Super Hard and 5 Extreme ones in a random order, again with no more than two of the same tier in a row. They start halfway up the difficulty range of their tier and reach the top at level 5000. The table above is for the first 500 levels.
+From level 501 to 5000, every 25 levels hold 2 Easy, 5 Medium, 5 Hard, 6 Super Hard, 4 Extreme and 3 Super Extreme ones in a random order, again with no more than two of the same tier in a row. They start halfway up the difficulty range of their tier and reach the top at level 5000. The table above is for the first 500 levels.
 
 ### Making boards hard
 
-- **Traps:** with a probability that rises from 0% (first Easy level) to 100% (last Extreme level), an arrow is placed where it blocks the most free arrows and extends the longest chain, instead of at random. The middle is filled first, so there's always room outside to block it.
-- **Best moment:** any board along the way is a valid level, so from Hard up the generator keeps the point where the share of safe arrows was lowest.
-- **Best candidate:** from Medium up, several boards are built (12 for Extreme) and the hardest one is kept.
+- **Layouts:** each level has one of five, which decide what part of the base is cleared last: a spot away from the middle, several clusters, a sweep from one side, two opposite halves, or a random landscape. Two levels in a row never share one, and none of them is simply cleared from the outside in.
+- **Traps:** with a probability that rises from 0% (first Easy level) to 100% (Super Extreme), an arrow is placed where it blocks the most free arrows, preferably ones far away, instead of at random.
+- **Best candidate:** from Medium up, several boards are built (5 for Extreme and Super Extreme). The one kept has few safe moves and the least link between the clearing order and the distance from the edge.
 
 ---
 
@@ -175,6 +179,7 @@ app/src/test/             # Unit tests
 docs/icon-512.png         # 512×512 icon (store listing / README)
 docs/icons/               # All four icon designs
 docs/screenshots/         # README images
+requirements/             # What each version has to do
 releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>.apk (FlyArrow before 3.4.0), and app bundles for Google Play
 ```
 
@@ -182,13 +187,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v3.9.1.apk`](releases/Skedarrow.v3.9.1.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v4.1.0.apk`](releases/Skedarrow.v4.1.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v3.9.1.apk
+adb install releases/Skedarrow.v4.1.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -209,7 +214,7 @@ adb install releases/Skedarrow.v3.9.1.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v3.9.1.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v4.1.0.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -261,7 +266,7 @@ Google Play takes this `.aab` file. It can't be installed on a phone directly. A
 ```bash
 ./gradlew testDebugUnitTest      # Windows: .\gradlew.bat testDebugUnitTest
 ```
-The tests check that all 5,000 levels can be solved, that no two are the same, that the first 500 never change, that levels are the same every time, that tapping free arrows in a random order never gets stuck, that the order of the tiers follows the rules, that each tier is harder than the one before, that saved games are restored correctly, and that the win streak, points and the ad counter follow the rules. They also print a difficulty table.
+The tests check that all 5,000 levels can be solved, that no two are the same, that the first 500 never change, that levels are the same every time, that tapping free arrows in a random order never gets stuck, that the order of the tiers follows the rules, that boards can't simply be cleared from the outside in, that each tier is harder than the one before, that saved games are restored correctly, and that the win streak, points and the ad counter follow the rules. They also print a difficulty table.
 
 `local.properties` (which holds your SDK path) is git-ignored. Android Studio creates it automatically. If you only use the command line, create it yourself:
 ```
@@ -272,9 +277,9 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `3.9.1` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `25` |
-| Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `27` |
+| Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Order of the tiers | `LevelPlan` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -312,6 +317,20 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 4.1.0 (2026-12-26)
+- **Arrows without blocks.** Each arrow is drawn in the colour of its direction, straight on the board.
+- **Four new themes:** Forest, Sunset, Candy and Midnight. Light has darker arrow colours, so they stand out on white.
+- The home screen and the game show the level without the total of 5000.
+- The colours of the difficulties are explained in How to play, not above the level list.
+- The home screen says "Developed by Vamsi Anil Modali".
+
+### 4.0.0 (2026-12-26, released as part of 4.1.0)
+- **Long and bent arrows,** up to 12 cells. They move like a snake, so only the path in front of the head has to be clear.
+- **New boards for all levels and daily puzzles.** They can no longer be cleared simply from the outside in.
+- **Super Extreme,** a sixth difficulty, from level 301 on.
+- Boards are taller, and Easy levels have almost twice as many arrows.
+- Personal bests start again, because they were set on the old boards. Stars, points, streaks and unlocked levels are kept, and a level in progress can be continued.
 
 ### 3.9.1 (2026-12-25)
 - **Real ads:** release builds now use Skedarrow's own AdMob ads instead of Google's test ads.

@@ -111,6 +111,8 @@ class GameView(context: Context) : View(context) {
         const val VERSION_ROW_DP = 36f
         /** Height of the tip for new players, between the board and the buttons. */
         const val TIP_DP = 52f
+        /** Goes up when the boards change so much that old times can't be compared any more. */
+        const val BOARDS = 4
         const val TIP_1 = "Tap an arrow to send it off the board."
         const val TIP_2 = "If another arrow is in its way, you lose a heart."
         const val ARROW_ID = 1000
@@ -121,10 +123,15 @@ class GameView(context: Context) : View(context) {
         val GEAR_TOOTH = listOf(-14f to false, -8.5f to true, 8.5f to true, 14f to false)
         val WEEKDAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
+        /** How much bigger than [arrowPath] arrows are drawn. */
+        const val HEAD = 1.35f
+        /** Thickness of an arrow's body in cells, the same as the shaft of [arrowPath] with its outline. */
+        const val SHAFT = 0.19f * HEAD
+
         /** Middle of the title on the home screen, as a share of the height. */
         const val TITLE_Y = 0.3f
 
-        const val DEVELOPER = "Vamsi"
+        const val DEVELOPER = "Vamsi Anil Modali"
     }
 
     private fun shade(c: Int, f: Float) =
@@ -250,7 +257,7 @@ class GameView(context: Context) : View(context) {
 
     // ---- timer ----
     private val clock = GameClock { SystemClock.uptimeMillis() }
-    /** False for a level saved before there was a timer: its real time is unknown, so it can't set a best. */
+    /** False for a level saved before there was a timer, or on a board from before 4.0.0. It can't set a best. */
     private var timed = true
     private var newBest = false
     private val tick = Runnable { invalidate() }
@@ -365,7 +372,6 @@ class GameView(context: Context) : View(context) {
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val glyph = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Theme.GLYPH
         style = Paint.Style.FILL_AND_STROKE
         strokeJoin = Paint.Join.ROUND
         strokeWidth = 5f
@@ -388,7 +394,7 @@ class GameView(context: Context) : View(context) {
 
     init {
         isFocusable = true
-        removeDailyBests()
+        resetOldBests()
         loadLevel(selectedLevel)
         restoreGame()
     }
@@ -497,7 +503,7 @@ class GameView(context: Context) : View(context) {
         nextPageBtn.set(w / 2f + dp(60f), btnY, w / 2f + dp(108f), btnY + btnH)
         jumpAheadBtn.set(nextPageBtn.right, btnY, w / 2f + dp(156f), btnY + btnH)
         val pageWidth = min(w - dp(24f), dp(440f))
-        pageArea.set((w - pageWidth) / 2f, hudBottom, (w + pageWidth) / 2f, btnY - dp(12f))
+        pageArea.set((w - pageWidth) / 2f, menuBtn.bottom + dp(12f), (w + pageWidth) / 2f, btnY - dp(12f))
 
         prevMonthBtn.set(w / 2f - dp(150f), menuBtn.bottom + dp(16f), w / 2f - dp(90f), menuBtn.bottom + dp(64f))
         nextMonthBtn.set(w / 2f + dp(90f), prevMonthBtn.top, w / 2f + dp(150f), prevMonthBtn.bottom)
@@ -589,7 +595,7 @@ class GameView(context: Context) : View(context) {
         camera.reset()
         invalidate()
         announce(statusLabel())
-        prepareAd() // Extreme levels only have one heart
+        prepareAd() // Extreme and Super Extreme levels only have one heart
         prepareBreak()
     }
 
@@ -844,7 +850,7 @@ class GameView(context: Context) : View(context) {
         // celebratory confetti
         val w = width.toFloat()
         repeat(70) {
-            val c = theme.tile(Dir.entries.random(fx))
+            val c = theme.arrow(Dir.entries.random(fx))
             particles += Particle(
                 w / 2f, height * 0.35f,
                 (fx.nextFloat() - 0.5f) * dp(900f), -dp(200f) - fx.nextFloat() * dp(700f),
@@ -895,13 +901,11 @@ class GameView(context: Context) : View(context) {
         return RectF(x + dp(3f), y + dp(3f), x + w - dp(3f), y + h - dp(3f))
     }
 
-    /** Up to 3.5.0 daily puzzles could set a personal best. Without a cleared level of that difficulty, it came from one. */
-    private fun removeDailyBests() {
-        val fromLevels = (1..TOTAL).filter { stars[it] > 0 }.map(Tier::of).toSet()
-        val wrong = Tier.entries.filter { it !in fromLevels && best(it) != null }
-        if (wrong.isEmpty()) return
-        val e = prefs.edit()
-        wrong.forEach { e.remove("best_${it.name}") }
+    /** Personal bests from before 4.0.0 were set on other boards, so they start again. */
+    private fun resetOldBests() {
+        if (prefs.getInt("boards", 0) >= BOARDS) return
+        val e = prefs.edit().putInt("boards", BOARDS)
+        Tier.entries.forEach { e.remove("best_${it.name}") }
         e.apply()
     }
 
@@ -989,7 +993,7 @@ class GameView(context: Context) : View(context) {
             b.remove(a)
             syncClock()
             flyers += Flyer(a, now)
-            burst(boardLeft + cell * (a.x + 0.5f), boardTop + cell * (a.y + 0.5f), theme.tile(a.dir), now, 10)
+            burst(boardLeft + cell * (a.x + 0.5f), boardTop + cell * (a.y + 0.5f), theme.arrow(a.dir), now, 10)
             if (hintId == a.id) hintId = -1
             if (shakeId == a.id) shakeId = -1
             if (haptics.enabled) performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
@@ -1451,8 +1455,14 @@ class GameView(context: Context) : View(context) {
 
     private fun heartsLabel() = if (hearts == 1) "1 heart left" else "$hearts hearts left"
 
-    private fun arrowLabel(a: Arrow) =
-        "${a.dir.name.lowercase()} arrow, row ${a.y + 1}, column ${a.x + 1}"
+    private fun arrowLabel(a: Arrow): String {
+        val shape = when {
+            a.length == 1 -> ""
+            a.bends == 0 -> ", ${a.length} cells long"
+            else -> ", ${a.length} cells long, bent"
+        }
+        return "${a.dir.name.lowercase()} arrow$shape, ${if (a.length > 1) "head at " else ""}row ${a.y + 1}, column ${a.x + 1}"
+    }
 
     private fun statusLabel(): String {
         val b = board ?: return ""
@@ -1460,7 +1470,7 @@ class GameView(context: Context) : View(context) {
             "Board has ${b.rows} rows and ${b.cols} columns. ${spokenTimes()}"
     }
 
-    private fun levelName() = if (isDaily) "Daily puzzle, ${Daily.date(Daily.day(level))}" else "Level $level of $TOTAL"
+    private fun levelName() = if (isDaily) "Daily puzzle, ${Daily.date(Daily.day(level))}" else "Level $level"
 
     private fun streakLabel(today: Long) = dailyLog.streak(today).let { if (it > 0) "$it-day streak" else "" }
 
@@ -1567,7 +1577,7 @@ class GameView(context: Context) : View(context) {
             val play = if (inProgress(selectedLevel)) "Continue" else if (stars > 0) "Replay" else "Play"
             val best = best(tier)?.let { "${tier.label} personal best ${spokenTime(it)}." } ?: "No ${tier.label} personal best yet."
             items += A11yItem(
-                PLAY_ID, "$play level $selectedLevel of $TOTAL, ${tier.label}$lives. $stars of 3 stars. $best", playBtn
+                PLAY_ID, "$play level $selectedLevel, ${tier.label}$lives. $stars of 3 stars. $best", playBtn
             )
             items += A11yItem(POINTS_ID, "${pointsLabel()}. $pointsHelp", homePoints, clickable = false)
             items += A11yItem(WINS_ID, winsLabel(), homeWins)
@@ -1575,7 +1585,7 @@ class GameView(context: Context) : View(context) {
             items += A11yItem(DAILY_ID, "Daily puzzle. ${dailyDetail()}", dailyBtn)
             items += A11yItem(LEVELS_ID, "All levels. ${clearedLabel()}", levelsBtn)
             items += A11yItem(
-                CREDITS_ID, "Developer: $DEVELOPER", creditsRect, clickable = false
+                CREDITS_ID, "Developed by $DEVELOPER", creditsRect, clickable = false
             )
             return items
         }
@@ -1693,10 +1703,13 @@ class GameView(context: Context) : View(context) {
         if (showsTip()) items += A11yItem(TIP_ID, "$TIP_1 $TIP_2", tipRect, clickable = false)
         if (showZoom()) items += A11yItem(ZOOM_ID, if (camera.zoom > 1f) "Show whole board" else "Zoom in", zoomBtn)
         board?.arrows()?.forEach { a ->
-            val left = boardLeft + cell * a.x
-            val top = boardTop + cell * a.y
+            // A tap goes to the middle of these bounds, so for a bent arrow they are only its head.
+            val cells = if (a.bends == 0) a.cells else a.cells.take(1)
             val hint = if (a.id == hintId) ", hint, safe to tap" else ""
-            val bounds = RectF(left, top, left + cell, top + cell)
+            val bounds = RectF(
+                boardLeft + cell * cells.minOf { it.x }, boardTop + cell * cells.minOf { it.y },
+                boardLeft + cell * (cells.maxOf { it.x } + 1), boardTop + cell * (cells.maxOf { it.y } + 1)
+            )
             // When zoomed in, only offer the arrows that can be seen.
             if (playArea.contains(bounds.centerX(), bounds.centerY()) && bounds.intersect(playArea)) {
                 items += A11yItem(ARROW_ID + a.id, arrowLabel(a) + hint, bounds)
@@ -1764,7 +1777,7 @@ class GameView(context: Context) : View(context) {
             val m = d.size
             if (d.x < -m) d.x = w + m else if (d.x > w + m) d.x = -m
             if (d.y < -m) d.y = h + m else if (d.y > h + m) d.y = -m
-            drawTile(c, d.dir, d.x, d.y, d.size, 0f, 40)
+            drawHead(c, d.dir, d.x, d.y, d.size, 70)
         }
 
         drawMenuButton(c)
@@ -1780,7 +1793,7 @@ class GameView(context: Context) : View(context) {
         val selY = prevBtn.centerY()
         text.color = theme.text
         text.textSize = dp(28f)
-        val title = "LEVEL $selectedLevel / $TOTAL"
+        val title = "LEVEL $selectedLevel"
         fitText(title, dp(156f))
         drawCentered(c, title, w / 2f, selY)
         drawChevron(c, prevBtn.centerX(), selY, -1, selectedLevel > 1)
@@ -1809,7 +1822,7 @@ class GameView(context: Context) : View(context) {
         c.drawLine(w / 2f - dp(60f), ey - dp(26f), w / 2f + dp(60f), ey - dp(26f), stroke)
         text.textSize = dp(14f)
         text.color = theme.muted
-        drawCentered(c, "Developer: $DEVELOPER", w / 2f, ey)
+        drawCentered(c, "Developed by $DEVELOPER", w / 2f, ey)
 
         if (menuOpen) {
             drawDropdownPanel(c, homeDropdown)
@@ -1961,7 +1974,7 @@ class GameView(context: Context) : View(context) {
         fill.color = theme.panel
         c.drawRoundRect(themeBtn, themeBtn.height() / 2f, themeBtn.height() / 2f, fill)
         Dir.entries.forEachIndexed { i, dir ->
-            fill.color = theme.tile(dir)
+            fill.color = theme.arrow(dir)
             c.drawCircle(themeBtn.left + dp(18f + i * 10f), themeBtn.centerY(), dp(5.5f), fill)
         }
         text.color = theme.text
@@ -1992,7 +2005,6 @@ class GameView(context: Context) : View(context) {
 
     private fun drawLevels(c: Canvas) {
         drawListHeader(c, "ALL LEVELS", levelsDetail())
-        drawTierKey(c)
         for (n in pageLevels()) {
             drawCell(c, levelRect(n), n, Tier.of(n), stars[n], open = n <= unlocked, current = n == unlocked, started = inProgress(n))
         }
@@ -2023,21 +2035,6 @@ class GameView(context: Context) : View(context) {
         text.textSize = dp(13f)
         fitText(detail, w - 2f * menuBtn.right - dp(16f))
         drawCentered(c, detail, w / 2f, menuBtn.centerY() + dp(16f))
-    }
-
-    /** Which colour is which difficulty. */
-    private fun drawTierKey(c: Canvas) {
-        val w = width.toFloat()
-        text.textSize = dp(12f)
-        val gap = dp(12f)
-        var x = w / 2f - (Tier.entries.sumOf { text.measureText(it.label).toDouble() }.toFloat() + gap * (Tier.entries.size - 1)) / 2f
-        text.textAlign = Paint.Align.LEFT
-        for (tier in Tier.entries) {
-            text.color = tierColor(tier)
-            c.drawText(tier.label, x, menuBtn.bottom + dp(28f), text)
-            x += text.measureText(tier.label) + gap
-        }
-        text.textAlign = Paint.Align.CENTER
     }
 
     /** A level or a date: its number, difficulty and stars. The [current] one gets an outline. */
@@ -2199,7 +2196,7 @@ class GameView(context: Context) : View(context) {
         val tier = Tier.of(level)
         // Room between the menu button and the hearts, centred.
         val hudWidth = 2f * min(w / 2f - menuBtn.right, w / 2f - dp(42f) - (tier.hearts - 1) * dp(30f)) - dp(12f)
-        val title = if (isDaily) "DAILY · ${Daily.date(Daily.day(level)).uppercase()}" else "LEVEL $level / $TOTAL"
+        val title = if (isDaily) "DAILY · ${Daily.date(Daily.day(level)).uppercase()}" else "LEVEL $level"
         fitText(title, hudWidth)
         drawCentered(c, title, w / 2f, menuBtn.centerY() - dp(6f))
         text.color = theme.muted
@@ -2280,36 +2277,22 @@ class GameView(context: Context) : View(context) {
 
         // Arrows still on the board. Hidden while the clock is stopped, so pausing gives no extra time to think.
         val hidden = state == State.PLAYING && (paused || confirm != null)
-        if (!hidden) for (a in b.arrows()) {
-            var cx = boardLeft + cell * (a.x + 0.5f)
-            var cy = boardTop + cell * (a.y + 0.5f)
-
+        val arrows = if (hidden) emptyList() else b.arrows()
+        for (a in arrows) {
             // pop-in
             val appearT = ((now - levelStart - (a.x + a.y) * 28L) / 320f).coerceIn(0f, 1f)
             if (appearT <= 0f) continue
-            val scale = easeOutBack(appearT)
-
-            // bump toward the blocker when tapped while blocked
-            if (a.id == shakeId) {
-                val t = (now - shakeStart) / 380f
-                if (t < 1f) {
-                    val off = abs(sin(t * 2f * PI.toFloat())) * cell * 0.18f * (1f - t)
-                    cx += a.dir.dx * off
-                    cy += a.dir.dy * off
-                } else shakeId = -1
-            }
-
-            drawTile(c, a.dir, cx, cy, cell * scale, 0f, 255)
-
+            drawArrow(c, a, bump(a, now), easeOutBack(appearT))
+        }
+        // Outlines go on top of all arrows.
+        for (a in arrows) {
             if (a.id == flashId) {
                 val t = (now - flashStart) / 650f
                 if (t < 1f) {
                     stroke.color = theme.danger
                     stroke.alpha = ((1f - t) * 255).toInt()
                     stroke.strokeWidth = dp(4f)
-                    val r = cell * (0.46f + 0.06f * t)
-                    tmpRect.set(cx - r, cy - r, cx + r, cy + r)
-                    c.drawRoundRect(tmpRect, cell * 0.16f, cell * 0.16f, stroke)
+                    c.drawPath(outline(a, bump(a, now), 0.46f + 0.06f * t), stroke)
                     stroke.alpha = 255
                 } else flashId = -1
             }
@@ -2318,9 +2301,7 @@ class GameView(context: Context) : View(context) {
                 stroke.color = theme.text
                 stroke.alpha = (120 + 135 * p).toInt()
                 stroke.strokeWidth = dp(3f)
-                val r = cell * (0.47f + 0.04f * p)
-                tmpRect.set(cx - r, cy - r, cx + r, cy + r)
-                c.drawRoundRect(tmpRect, cell * 0.16f, cell * 0.16f, stroke)
+                c.drawPath(outline(a, bump(a, now), 0.47f + 0.04f * p), stroke)
                 stroke.alpha = 255
             }
         }
@@ -2335,21 +2316,22 @@ class GameView(context: Context) : View(context) {
             val v0 = cell * 7f
             val acc = cell * 70f
             val dist = v0 * t + 0.5f * acc * t * t
-            val cx = boardLeft + cell * (f.arrow.x + 0.5f)
-            val cy = boardTop + cell * (f.arrow.y + 0.5f)
-            val fxp = cx + f.arrow.dir.dx * dist
-            val fyp = cy + f.arrow.dir.dy * dist
-            if (fxp < -cell || fxp > width + cell || fyp < -cell || fyp > height + cell) {
+            // The tail leaves last. It is behind the head by the length of the body.
+            val a = f.arrow
+            val tail = dist - cell * (a.length - 1)
+            val tx = boardLeft + cell * (a.x + 0.5f) + a.dir.dx * tail
+            val ty = boardTop + cell * (a.y + 0.5f) + a.dir.dy * tail
+            if (tail > 0f && (tx < -cell || tx > width + cell || ty < -cell || ty > height + cell)) {
                 it.remove()
                 continue
             }
             // trail
-            for (k in 3 downTo 1) {
+            if (a.length == 1) for (k in 3 downTo 1) {
                 val tk = (t - k * 0.018f).coerceAtLeast(0f)
                 val dk = v0 * tk + 0.5f * acc * tk * tk
-                drawTile(c, f.arrow.dir, cx + f.arrow.dir.dx * dk, cy + f.arrow.dir.dy * dk, cell * (1f - k * 0.08f), 0f, 70 - k * 18)
+                drawArrow(c, a, dk, 1f - k * 0.08f, 70 - k * 18)
             }
-            drawTile(c, f.arrow.dir, fxp, fyp, cell, 0f, 255)
+            drawArrow(c, a, dist)
         }
 
         if (zoomed) c.restore()
@@ -2377,15 +2359,14 @@ class GameView(context: Context) : View(context) {
         val fromY = cy + a.dir.dy * cell * 0.46f
         val toX = if (a.dir.dx == 0) cx else if (a.dir.dx > 0) boardRect.right else boardRect.left
         val toY = if (a.dir.dy == 0) cy else if (a.dir.dy > 0) boardRect.bottom else boardRect.top
-        val r = cell * 0.46f
-        tmpRect.set(cx - r, cy - r, cx + r, cy + r)
+        val shape = outline(a, 0f, 0.46f)
         stroke.strokeCap = Paint.Cap.ROUND
         // An outline in the background colour keeps the line visible on every tile.
         for (outline in booleanArrayOf(true, false)) {
             stroke.color = if (outline) theme.bg else theme.text
             stroke.strokeWidth = cell * 0.09f + if (outline) dp(3f) else 0f
             c.drawLine(fromX, fromY, toX, toY, stroke)
-            c.drawRoundRect(tmpRect, cell * 0.16f, cell * 0.16f, stroke)
+            c.drawPath(shape, stroke)
         }
     }
 
@@ -2633,7 +2614,7 @@ class GameView(context: Context) : View(context) {
                 c, when {
                     isDaily -> listOf("${Daily.date(Daily.day(level))} puzzle", streakLabel(Daily.today())).filter { it.isNotEmpty() }.joinToString("  ·  ")
                     level < TOTAL && wonStreakLabel().isNotEmpty() -> "Level $level complete  ·  ${wonStreakLabel()}"
-                    level < TOTAL -> "Level $level of $TOTAL complete"
+                    level < TOTAL -> "Level $level complete"
                     else -> "All $TOTAL levels complete"
                 },
                 w / 2f, h / 2f - dp(58f)
@@ -2710,30 +2691,95 @@ class GameView(context: Context) : View(context) {
 
     // ---------------- primitives ----------------
 
-    private fun drawTile(c: Canvas, dir: Dir, cx: Float, cy: Float, size: Float, extraRot: Float, alpha: Int) {
-        val half = size * 0.42f
-        val r = size * 0.16f
-        val base = theme.tile(dir)
-        // 3D lip
-        fill.color = shade(base, 0.68f)
-        fill.alpha = alpha
-        tmpRect.set(cx - half, cy - half + size * 0.06f, cx + half, cy + half + size * 0.06f)
-        c.drawRoundRect(tmpRect, r, r, fill)
-        // face
-        fill.color = base
-        fill.alpha = alpha
-        tmpRect.set(cx - half, cy - half, cx + half, cy + half)
-        c.drawRoundRect(tmpRect, r, r, fill)
-        fill.alpha = 255
-        // glyph
+    /** How far a blocked arrow moves toward its blocker when it's tapped, in pixels. */
+    private fun bump(a: Arrow, now: Long): Float {
+        if (a.id != shakeId) return 0f
+        val t = (now - shakeStart) / 380f
+        if (t < 1f) return abs(sin(t * 2f * PI.toFloat())) * cell * 0.18f * (1f - t)
+        shakeId = -1
+        return 0f
+    }
+
+    /**
+     * Where the ends and corners of [a] are on screen, as x and y in turn from the tail to the head, after it has
+     * moved [by] pixels. The body follows the head around its corners.
+     */
+    private fun trace(a: Arrow, by: Float): FloatArray {
+        val points = ArrayList<Float>()
+        fun add(x: Float, y: Float) { points += boardLeft + cell * (x + 0.5f); points += boardTop + cell * (y + 0.5f) }
+        val moved = by / cell
+        val cells = a.cells
+        val n = a.length - 1 // steps from the tail to the head
+        // The tail, somewhere between two cells, or past where the head was.
+        if (moved < n) {
+            val i = floor(moved).toInt()
+            val from = cells[n - i]
+            val to = cells[n - i - 1]
+            add(from.x + (to.x - from.x) * (moved - i), from.y + (to.y - from.y) * (moved - i))
+            for (k in i + 1 until n) if (a.steps[n - k] != a.steps[n - k - 1]) add(cells[n - k].x.toFloat(), cells[n - k].y.toFloat())
+        } else {
+            add(a.x + a.dir.dx * (moved - n), a.y + a.dir.dy * (moved - n))
+        }
+        if (n > 0) add(a.x + a.dir.dx * moved, a.y + a.dir.dy * moved)
+        return points.toFloatArray()
+    }
+
+    /** Calls [action] with a box around each straight part of [trace], [reach] pixels bigger on every side. */
+    private inline fun eachPart(points: FloatArray, reach: Float, action: (RectF) -> Unit) {
+        for (i in 0..(points.size - 4).coerceAtLeast(0) step 2) {
+            val j = if (points.size > 2) i + 2 else i
+            tmpRect.set(
+                min(points[i], points[j]) - reach, min(points[i + 1], points[j + 1]) - reach,
+                max(points[i], points[j]) + reach, max(points[i + 1], points[j + 1]) + reach
+            )
+            action(tmpRect)
+        }
+    }
+
+    /** The outline of [a], at [reach] cells from the middle of its body. */
+    private fun outline(a: Arrow, by: Float, reach: Float): Path {
+        val shape = Path()
+        val part = Path()
+        eachPart(trace(a, by), cell * reach) {
+            part.reset()
+            part.addRoundRect(it, cell * 0.16f, cell * 0.16f, Path.Direction.CW)
+            shape.op(part, Path.Op.UNION)
+        }
+        return shape
+    }
+
+    /** Draws [a] after it has moved [by] pixels, in the colour of its direction. It grows from its head by [scale]. */
+    private fun drawArrow(c: Canvas, a: Arrow, by: Float, scale: Float = 1f, alpha: Int = 255) {
+        val points = trace(a, by)
+        val hx = points[points.size - 2]
+        val hy = points[points.size - 1]
+        if (a.length > 1) {
+            // The body is a line as thick as the shaft of the arrow at the head.
+            tmpPath.reset()
+            tmpPath.moveTo(points[0], points[1])
+            for (i in 2 until points.size step 2) tmpPath.lineTo(points[i], points[i + 1])
+            stroke.color = theme.arrow(a.dir)
+            stroke.strokeWidth = cell * SHAFT
+            stroke.strokeCap = Paint.Cap.ROUND
+            stroke.strokeJoin = Paint.Join.ROUND
+            c.save()
+            c.scale(scale, scale, hx, hy)
+            c.drawPath(tmpPath, stroke)
+            c.restore()
+        }
+        drawHead(c, a.dir, hx, hy, cell * scale, alpha)
+    }
+
+    /** An arrow of a single cell, or the head of a longer one. [size] is the size of a cell. */
+    private fun drawHead(c: Canvas, dir: Dir, cx: Float, cy: Float, size: Float, alpha: Int) {
+        glyph.color = theme.arrow(dir)
         glyph.alpha = alpha
         c.save()
         c.translate(cx, cy)
-        c.rotate(dir.angle + extraRot)
-        c.scale(size / 100f, size / 100f)
+        c.rotate(dir.angle)
+        c.scale(size / 100f * HEAD, size / 100f * HEAD)
         c.drawPath(arrowPath, glyph)
         c.restore()
-        glyph.alpha = 255
     }
 
     private fun drawButton(c: Canvas, r: RectF, label: String, bg: Int, fg: Int, size: Float, alpha: Int = 255) {
