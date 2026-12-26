@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-4.1.1-4ECDC4)
+![Version](https://img.shields.io/badge/version-4.1.2-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 4.1.1** · [Download the APK](releases/Skedarrow.v4.1.1.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 4.1.2** · [Download the APK](releases/Skedarrow.v4.1.2.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -187,13 +187,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v4.1.1.apk`](releases/Skedarrow.v4.1.1.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v4.1.2.apk`](releases/Skedarrow.v4.1.2.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v4.1.1.apk
+adb install releases/Skedarrow.v4.1.2.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -214,7 +214,7 @@ adb install releases/Skedarrow.v4.1.1.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v4.1.1.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v4.1.2.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -277,8 +277,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.1` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `28` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.2` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `29` |
 | Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -317,6 +317,9 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 4.1.2 (2026-12-26)
+- **Thinner arrows.** The lines are about 30% thinner and the heads a little narrower, so crowded boards are easier to read.
 
 ### 4.1.1 (2026-12-26)
 - **"Watch an ad" for a new life works again.** The game asked for a rewarded ad, but the ad unit in AdMob is a rewarded interstitial, so Google refused every request. It now asks for the right format, from a new ad unit.
