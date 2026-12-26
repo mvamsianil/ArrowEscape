@@ -62,12 +62,12 @@ class DailyTest {
     }
 
     @Test
-    fun calendarStartsOnTheInstallDay() {
+    fun calendarStartsWithTheMonthOfTheInstall() {
         val dec1 = LocalDate.of(2026, 12, 1).toEpochDay()
         assertEquals(dec1, Daily.firstDay(null, dec1, start))
-        assertEquals(start, Daily.firstDay(null, start, start))
+        assertEquals(dec1, Daily.firstDay(null, start, start)) // the whole month is open
         assertEquals(dec1, Daily.firstDay(dec1, start, start)) // reinstalled, progress restored
-        assertEquals(start, Daily.firstDay(null, start + 900, start)) // clock was ahead when installed
+        assertEquals(dec1, Daily.firstDay(null, start + 900, start)) // clock was ahead when installed
         assertEquals(Daily.EARLIEST, Daily.firstDay(null, 0, start)) // clock was at 1970
     }
 

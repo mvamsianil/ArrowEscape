@@ -62,11 +62,12 @@ object Daily {
     }
 
     /**
-     * The first day that can be played: the day the game was installed. [stored] is the value kept from
-     * before, if any. It wins if it's earlier, so a reinstall with restored progress keeps its calendar.
+     * The first day that can be played: the start of the month in which the game was installed, so the first month
+     * can have a gold [Trophy] too. [stored] is the value kept from before, if any. It wins if it's earlier, so a
+     * reinstall with restored progress keeps its calendar.
      */
     fun firstDay(stored: Long?, installed: Long, today: Long): Long =
-        minOf(stored ?: installed, installed, today).coerceAtLeast(EARLIEST)
+        days(month(minOf(stored ?: installed, installed, today))).first.coerceAtLeast(EARLIEST)
 
     /** 0 for Monday to 6 for Sunday. */
     fun weekday(day: Long): Int = LocalDate.ofEpochDay(day).dayOfWeek.value - DayOfWeek.MONDAY.value
@@ -91,7 +92,25 @@ object Daily {
 class DailyLog(entries: Map<Long, Int> = emptyMap()) {
     private val entries = HashMap(entries)
 
+    companion object {
+        /** Reads the puzzles from the stored values of the game, where they are named daily_<day>. */
+        fun read(values: Map<String, *>): DailyLog {
+            val entries = HashMap<Long, Int>()
+            for ((key, value) in values) {
+                if (!key.startsWith("daily_")) continue
+                val day = key.removePrefix("daily_").toLongOrNull() ?: continue
+                if (value is Int && value != 0) entries[day] = value
+            }
+            return DailyLog(entries)
+        }
+    }
+
     val count get() = entries.size
+
+    /** Puzzles of [month] that are cleared, whenever that was. */
+    fun countIn(month: YearMonth): Int = Daily.days(month).count(::done)
+
+    fun trophy(month: YearMonth): Trophy? = Trophy.of(countIn(month), month.lengthOfMonth())
 
     /** Best stars of [day], or 0 if it hasn't been cleared. */
     fun stars(day: Long): Int = Math.abs(entries[day] ?: 0)

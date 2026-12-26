@@ -13,7 +13,7 @@ This policy explains how the Android game Skedarrow (`com.skedarrow.game`) handl
 
 ## 2. Data stored on your device
 
-Your levels, stars, times, points, streaks and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.
+Your levels, stars, times, points, streaks, trophies and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.
 
 ## 3. Ads
 
@@ -33,7 +33,7 @@ If backup is turned on in Android, Google may keep a copy of your game data in y
 
 ## 7. Permissions
 
-The game uses vibration for feedback while you play, which you can turn off in the game menu. It uses internet access and the advertising ID only for ads and your ad choices.
+The game uses vibration for feedback while you play, which you can turn off in the game menu. If you turn on the reminder, it uses notifications for the daily puzzle, and starts with your phone to set the next one. The reminder is made on your device, and nothing is sent for it. It uses internet access and the advertising ID only for ads and your ad choices.
 
 ## 8. Google Play
 
