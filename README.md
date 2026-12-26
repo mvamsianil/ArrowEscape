@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-5.2.0-4ECDC4)
+![Version](https://img.shields.io/badge/version-5.3.0-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 5.2.0** · [Download the APK](releases/Skedarrow.v5.2.0.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 5.3.0** · [Download the APK](releases/Skedarrow.v5.3.0.apk) · Developer: **Vamsi** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -39,7 +39,12 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 | Modes | Strict | Trophies | A new trophy |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/24-modes.png" width="180"> | <img src="docs/screenshots/25-strict.png" width="180"> | <img src="docs/screenshots/26-trophies.png" width="180"> | <img src="docs/screenshots/27-trophy.png" width="180"> |
-| Zen, Strict and trophies | One wrong tap ends the board | One for each month of daily puzzles | Silver takes 20 puzzles in a month |
+| Pictures, Zen, Timer, Strict and trophies | One wrong tap ends the board | One for each month of daily puzzles | Silver takes 20 puzzles in a month |
+
+| Album | A picture in progress | In the album | Timer |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/28-album.png" width="180"> | <img src="docs/screenshots/29-picture.png" width="180"> | <img src="docs/screenshots/30-picture-cleared.png" width="180"> | <img src="docs/screenshots/31-timer.png" width="180"> |
+| 30 pictures on four pages | Every piece has the colour of its pixel | The name stays a surprise until the end | A wrong tap costs 2 seconds |
 
 | How to play | Privacy policy | New life |
 |:---:|:---:|:---:|
@@ -87,9 +92,11 @@ Tap **Theme** in the ⚙ menu, on the home screen or during a level, to change t
 - **Timer and personal bests.** Each difficulty has one PB, shown next to the timer, on the menu and when you clear a level. Any level of that difficulty can beat it, replays included. Daily puzzles have no timer and no PB. The clock stops on the Pause screen, in confirmation popups and when you leave the app, and the arrows are hidden meanwhile.
 - **Zoom.** Pinch to zoom in up to 3×, and drag to move around. On boards from 10×10 up, the magnifier button does it with one tap.
 - **Daily puzzle, calendar and streak.** Each date has one of the first 500 levels as its puzzle. It's the same for everyone and picked on the device, so it works offline. Mondays are Easy and it builds up to Extreme on Sundays, and a puzzle only comes back after 50 weeks or more. The calendar shows the dates you've cleared, with their stars. You can play any date back to the start of the month in which you installed the game. Clear puzzles on consecutive days to build a streak. Catching up on older dates marks them as cleared, but doesn't add to the streak. A puzzle you leave halfway is kept, and tapping its date lets you continue or restart it. A cleared one can be replayed.
+- **Pictures.** 30 pictures of fruits, animals, vehicles and objects. Every piece is a pixel in its colour, and a faint picture stays behind when the pieces leave. Cleared ones go into the album with their stars. You have 3 hearts and 3 hints, and new lives work as in levels.
+- **Timer.** One board against the clock, at a difficulty you choose. The time is your own average per piece at that difficulty plus 15%, or a standard time until you have 3 timed wins there. Wins in levels and in Timer both count for your average. A wrong tap costs 2 seconds.
 - **Zen.** Boards without hearts, a timer, stars or points. A wrong tap only nudges the piece. Hints are unlimited, there are three sizes, and **New** brings another board at once.
 - **Strict.** Super Hard boards with one heart, no hints and no new lives. 3 wins earn the first free heart, and 5 wins every later one. They don't have to be in a row, and losing a board costs no wins.
-- **Free hearts.** Use one when your hearts run out in a level. All its hearts come back, 3 stars are possible again and the win streak goes on. You can hold 3.
+- **Free hearts.** Use one when your hearts run out in a level or a picture. All hearts come back, 3 stars are possible again and the win streak goes on. You can hold 3.
 - **Monthly trophies.** Bronze for 10 daily puzzles in a month, silver for 20 and gold for all of them. Puzzles you clear later count too.
 - **Reminder.** If you turn it on, a notification comes at about 8 PM when the daily puzzle is still open. It names your next goal, such as "2 more puzzles for your silver trophy". After 7 reminders without a visit it stops until you play again.
 - **Help for new players.** Levels 1 and 3 show a tip until you clear them, and **How to play** is in the ⚙ menu.
@@ -113,7 +120,6 @@ Tap **Theme** in the ⚙ menu, on the home screen or during a level, to change t
 - **Auto-pause** when the app goes into the background.
 - **Sound effects** are generated in code at startup, so the app has no audio files. There is a pop when an arrow flies off (with slight pitch variation), a buzz when one is blocked, a win tune, a lose tune, and button clicks.
 - **Polish:** arrows pop in at the start of a level, arrows accelerate as they fly with a motion trail, blocked arrows bump forward, particle bursts, win confetti, and vibration for a wrong move or a cleared level.
-- **Developer credits** at the bottom of the home screen.
 - **Custom app icon:** a gold arrow taking off with teal trails on deep blue. It's an adaptive icon with a single-colour version for themed icons on Android 13+. Three other designs are in [`docs/icons`](docs/icons).
 - **Full-screen and notch-aware,** portrait layout that scales to tablets, foldables and split screen.
 - **Screen reader support.** TalkBack can read and activate every arrow and button, and announces the result of each move.
@@ -174,7 +180,7 @@ From level 501 to 5000, every 25 levels hold 2 Easy, 5 Medium, 5 Hard, 6 Super H
 | Min SDK | 26 (Android 8.0) |
 | Target / Compile SDK | 36 (Android 16) |
 | Build | Gradle 8.11.1, Android Gradle Plugin 8.10.1 |
-| Tests | JUnit 4: level generator, modes, trophies, reminder, daily puzzle, zoom, theme contrast, win streak, saved games and timer (`app/src/test`) |
+| Tests | JUnit 4: level generator, modes, pictures, trophies, reminder, daily puzzle, zoom, theme contrast, win streak, saved games and timer (`app/src/test`) |
 | APK size | ~2.8 MB, mostly the ad library |
 
 ## Project structure
@@ -188,7 +194,8 @@ app/src/main/
 │   ├── Board.kt          # Grid model, blocker check, difficulty analysis, level generator
 │   ├── BoardCamera.kt    # Fits, zooms and moves the board
 │   ├── Daily.kt          # Puzzle of the day, cleared dates and streaks
-│   ├── Modes.kt         # Zen and Strict boards, free hearts, trophies, time per piece
+│   ├── Modes.kt          # Boards of the modes, free hearts, trophies, time for Timer
+│   ├── Pictures.kt       # The 30 pictures and their boards
 │   ├── Reminder.kt       # Notification for the daily puzzle at 8 PM
 │   ├── Theme.kt          # Colour themes
 │   ├── InfoDialog.kt     # How to play and privacy policy pages
@@ -213,13 +220,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v5.2.0.apk`](releases/Skedarrow.v5.2.0.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v5.3.0.apk`](releases/Skedarrow.v5.3.0.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v5.2.0.apk
+adb install releases/Skedarrow.v5.3.0.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -303,9 +310,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `5.2.0` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `33` |
-| Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `5.3.0` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `34` |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
 | Order of the tiers | `LevelPlan` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -313,12 +319,14 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 | Points per daily puzzle, price of a life, most points | `Daily.kt` | 1, 10, 20 |
 | Finished games between ads | `AdBreak.GAMES` in `GameAds.kt` | 3 |
 | Strict wins per free heart, most hearts, puzzles per trophy | `FreeHearts` and `Trophy` in `Modes.kt` | 3, then 5; 3; 10, 20, all |
+| Extra time, cost of a wrong tap and standard pace in Timer | `Countdown` in `Modes.kt` | 15%; 2 seconds; 1.8 to 3.3 seconds per piece |
+| Pictures | `Pictures.kt`. Add new ones at the end, because their place is saved | 30 |
 | Time of the reminder | `Reminder.HOUR` in `Reminder.kt` | 8 PM |
 | AdMob IDs | `gradle.properties` | Skedarrow's own. Empty shows test ads |
 | Colors | `Theme.kt` | Night |
 | Sounds | `Sfx.kt` (frequencies, durations, volume) | — |
 
-Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `pace_<difficulty>` (ms per piece of the last 10 timed wins, for a later Timer mode), `zen_size`, `zen_<size>` and `strict` (next board), `strict_wins`, `free_hearts`, `free_hearts_earned`, `reminder`, `reminder_asked`, `reminder_last`, `reminder_ignored`, `ad_shown` (time of the last ad between games), `daily_first` (first day in the calendar, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level on screen when the app was left), `level_game_<level>` (level left for the main menu), `daily_game_<day>` (daily puzzle in progress), `daily_open` (daily puzzle on screen when the app was left), `points`, `win_streak`, `win_best`, `ad_games` (finished games since the last ad).
+Saved player data (`SharedPreferences`, file `skedarrow`): `unlocked`, `stars_<level>`, `muted`, `vibration`, `theme`, `best_<difficulty>` (ms), `pace_<difficulty>` (ms per piece of the last 10 timed wins), `picture_<place>` (best stars), `timer_tier`, `timer_<difficulty>` (next board), `timer_run_<difficulty>` (time allowed and lost in the current one), `zen_size`, `zen_<size>` and `strict` (next board), `strict_wins`, `free_hearts`, `free_hearts_earned`, `reminder`, `reminder_asked`, `reminder_last`, `reminder_ignored`, `ad_shown` (time of the last ad between games), `daily_first` (first day in the calendar, as days since 1970), `daily_<day>` (stars, negative if cleared too late for the streak), `game` (level on screen when the app was left), `level_game_<level>` (level left for the main menu), `daily_game_<day>` (daily puzzle in progress), `daily_open` (daily puzzle on screen when the app was left), `points`, `win_streak`, `win_best`, `ad_games` (finished games since the last ad).
 
 ---
 
@@ -345,6 +353,12 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 5.3.0 (2026-12-26)
+- **Pictures:** 30 hidden pictures to clear and collect in an album, in Modes. Fruits, animals, vehicles and objects.
+- **Timer:** one board against the clock, in Modes. The time follows your own pace, and a wrong tap costs 2 seconds.
+- **The Modes screen is a list now.** Zen, Timer and Strict open a popup where you choose the board.
+- The home screen no longer names the developer.
 
 ### 5.2.0 (2026-12-26)
 - **Modes,** a new button on the home screen. Normal levels and your progress stay as they are.
@@ -389,7 +403,7 @@ For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launch
 - **Four new themes:** Forest, Sunset, Candy and Midnight. Light has darker arrow colours, so they stand out on white.
 - The home screen and the game show the level without the total of 5000.
 - The colours of the difficulties are explained in How to play, not above the level list.
-- The home screen says "Developed by Vamsi Anil Modali".
+- The home screen names the developer.
 
 ### 4.0.0 (2026-12-26, released as part of 4.1.0)
 - **Long and bent arrows,** up to 12 cells. They move like a snake, so only the path in front of the head has to be clear.

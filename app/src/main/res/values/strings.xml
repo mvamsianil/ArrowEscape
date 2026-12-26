@@ -37,10 +37,14 @@
         <item>Turn it on in the menu on the home screen. If the daily puzzle is still open, a notification comes at about 8 PM.</item>
         <item>Zen</item>
         <item>In Modes. No hearts, no timer and as many hints as you like. New brings another board.</item>
+        <item>Pictures</item>
+        <item>In Modes. Clear the pieces of a hidden picture to add it to your album. There are 30, and you have 3 hearts for each.</item>
+        <item>Timer</item>
+        <item>In Modes. Clear one board before the time runs out. A wrong tap costs 2 seconds. After 3 wins at a difficulty, the time follows your own pace.</item>
         <item>Strict</item>
         <item>In Modes. Super Hard boards where one wrong tap ends the board. 3 wins earn your first free heart, and 5 wins every later one. Losing a board costs no wins.</item>
         <item>Free hearts</item>
-        <item>Use one when your hearts run out in a level. All hearts come back, you can still earn 3 stars and your win streak goes on. You can hold 3.</item>
+        <item>Use one when your hearts run out in a level or a picture. All hearts come back, you can still earn 3 stars and your win streak goes on. You can hold 3.</item>
         <item>Win streak</item>
         <item>Each new level you clear in a row adds 1, however many hearts you have left. It ends if you restart after losing a heart, give up when your hearts run out, or skip a level. Replays, daily puzzles and modes don\'t count. Tap the flame to see your streak.</item>
         <item>New lives</item>
@@ -60,7 +64,7 @@
     <string name="ad_choices">Change my ad choices</string>
     <string-array name="privacy_sections">
         <item>1. About this policy</item>
-        <item>This policy explains how the Android game Skedarrow (com.skedarrow.game) handles your information. The game is developed by Vamsi Anil Modali (\"the developer\").</item>
+        <item>This policy explains how the Android game Skedarrow (com.skedarrow.game) handles your information. The game is developed by Vamsi (\"the developer\").</item>
         <item>2. Data stored on your device</item>
         <item>Your levels, stars, times, points, streaks, trophies and settings are saved on your device so you can carry on where you left off. The game does not send them to the developer.</item>
         <item>3. Ads</item>
@@ -84,6 +88,6 @@
         <item>12. Changes to this policy</item>
         <item>If this policy changes, the new version will be published with a new date, in the app and on its privacy policy page.</item>
         <item>13. Contact</item>
-        <item>Developer: Vamsi Anil Modali\n\nFor any question about this policy, write to mvamsianil@gmail.com. Your address and message are only used to reply to you.</item>
+        <item>Developer: Vamsi\n\nFor any question about this policy, write to mvamsianil@gmail.com. Your address and message are only used to reply to you.</item>
     </string-array>
 </resources>
