@@ -19,10 +19,10 @@ Find the clear path and tap arrows off the board. 5,000 levels, plays offline.
 ```
 Every arrow wants to fly. But only if its path is clear.
 
-Tap an arrow and it shoots off the board in the direction it points. If another arrow is in the way, you lose a heart. Find the right order, clear the board and earn three stars.
+Tap an arrow and it shoots off the board in the direction it points. Long and bent arrows slither out like snakes, following their head. If another arrow is in the way, you lose a heart. Find the right order, clear the board and earn three stars.
 
-5,000 LEVELS, FIVE DIFFICULTIES
-From quick Easy boards to Extreme ones with a single life. The difficulty is mixed, so you never know what comes next.
+5,000 LEVELS, SIX DIFFICULTIES
+From quick Easy boards to Super Extreme ones, packed with snaking arrows and played with a single life. The difficulty is mixed, so you never know what comes next.
 
 A NEW PUZZLE EVERY DAY
 Play the daily puzzle and build your streak. Missed one? Pick any date in the calendar, back to the day you installed the game. Each one you clear gives a point.
@@ -33,11 +33,13 @@ Clear level after level to build your streak. Out of hearts? Use 10 points or wa
 BEAT YOUR BEST TIME
 Every level is timed, with a personal best for each difficulty.
 
+EIGHT THEMES
+Night, Light, Ocean, Forest, Sunset, Candy, Midnight and a colour-blind one.
+
 MADE TO BE COMFORTABLE
 • Hold an arrow to see its path before you commit
 • Zoom in on the big boards
 • Hints when you're stuck
-• Several themes, including a colour-blind one
 • Works with TalkBack
 • Turn sound and vibration off separately
 
@@ -53,7 +55,7 @@ Find the clear path. Let it fly.
 |---|---|
 | App icon | `docs/icon-512.png` |
 | Feature graphic | `docs/store/feature-graphic.png` |
-| Phone screenshots | `docs/store/phone-1` to `phone-7` |
+| Phone screenshots | `docs/store/phone-1` to `phone-8` |
 | 7-inch and 10-inch tablet screenshots | `docs/store/tablet-1` to `tablet-4` |
 
 ## Other fields

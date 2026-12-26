@@ -2,7 +2,7 @@
 
 # Skedarrow
 
-![Version](https://img.shields.io/badge/version-4.1.2-4ECDC4)
+![Version](https://img.shields.io/badge/version-4.1.3-4ECDC4)
 ![Platform](https://img.shields.io/badge/platform-Android%208.0%2B-FFD166)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.0-9B8CFF)
 
@@ -10,7 +10,7 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 
 <br clear="left">
 
-**Current version: 4.1.2** · [Download the APK](releases/Skedarrow.v4.1.2.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
+**Current version: 4.1.3** · [Download the APK](releases/Skedarrow.v4.1.3.apk) · Developer: **Vamsi Anil Modali** ([mvamsianil@gmail.com](mailto:mvamsianil@gmail.com))
 
 ---
 
@@ -26,20 +26,32 @@ A minimalistic, completely free to play arrow puzzle game for Android. Tap an ar
 | <img src="docs/screenshots/04-flying.png" width="180"> | <img src="docs/screenshots/05-menu-dropdown.png" width="180"> | <img src="docs/screenshots/06-paused.png" width="180"> | <img src="docs/screenshots/07-cleared.png" width="180"> |
 | A burst as the arrow leaves | Sound, pause, skip, main menu, help and privacy policy | Resume or go to the main menu | Stars depend on your mistakes |
 
-| All levels | Daily puzzle | Zoomed in | Extreme level (level 500) |
+| All levels | Daily puzzle | Zoomed in | Super Extreme (level 500) |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/screenshots/09-levels.png" width="180"> | <img src="docs/screenshots/11-daily.png" width="180"> | <img src="docs/screenshots/10-zoom.png" width="180"> | <img src="docs/screenshots/08-hard-level.png" width="180"> |
-| Stars and difficulty of every level | Cleared dates, and any you missed | Pinch or tap the magnifier | 171 arrows, one safe first move and one life |
+| Stars and difficulty of every level | Cleared dates, and any you missed | Pinch or tap the magnifier | 136 arrows, snakes among them, and one life |
 
-| Hold to see the path (Light theme) | Ocean theme | Colour-blind theme |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/12-path.png" width="240"> | <img src="docs/screenshots/14-ocean.png" width="240"> | <img src="docs/screenshots/13-colour-blind.png" width="240"> |
-| Holding an arrow never costs a heart | Tap the button at the top of the home screen to change theme | Okabe-Ito arrow colours |
+| Long and bent arrows | Hold to see the path |
+|:---:|:---:|
+| <img src="docs/screenshots/23-night.png" width="240"> | <img src="docs/screenshots/12-path.png" width="240"> |
+| The body follows the head, like a snake | Holding an arrow never costs a heart |
 
 | How to play | Privacy policy | New life |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/15-how-to-play.png" width="240"> | <img src="docs/screenshots/17-privacy-policy.png" width="240"> | <img src="docs/screenshots/16-new-life.png" width="240"> |
-| In the ⚙ menu, on the home screen and during a level | Also in the ⚙ menu, and in [PRIVACY.md](PRIVACY.md) | Watch an ad or use 10 points to carry on from the same board |
+| In the ⚙ menu. It also explains the difficulty colours | Also in the ⚙ menu, and in [PRIVACY.md](PRIVACY.md) | Watch an ad or use 10 points to carry on from the same board |
+
+### Themes
+
+Tap the button at the top of the home screen to change the theme. The colour of an arrow shows its direction.
+
+| Night | Light | Ocean | Forest |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/23-night.png" width="180"> | <img src="docs/screenshots/18-light.png" width="180"> | <img src="docs/screenshots/14-ocean.png" width="180"> | <img src="docs/screenshots/19-forest.png" width="180"> |
+
+| Sunset | Candy | Midnight | Colour-blind (Okabe-Ito) |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/20-sunset.png" width="180"> | <img src="docs/screenshots/21-candy.png" width="180"> | <img src="docs/screenshots/22-midnight.png" width="180"> | <img src="docs/screenshots/13-colour-blind.png" width="180"> |
 
 ---
 
@@ -187,13 +199,13 @@ releases/                 # Prebuilt APKs, one per version: Skedarrow.v<version>
 
 ## Install the APK
 
-1. Download [`releases/Skedarrow.v4.1.2.apk`](releases/Skedarrow.v4.1.2.apk) to your Android phone (Android 8.0 or later).
+1. Download [`releases/Skedarrow.v4.1.3.apk`](releases/Skedarrow.v4.1.3.apk) to your Android phone (Android 8.0 or later).
 2. Open it and allow **Install unknown apps** for your browser or file manager when asked.
 
 Or install it from a computer with USB debugging turned on:
 
 ```bash
-adb install releases/Skedarrow.v4.1.2.apk
+adb install releases/Skedarrow.v4.1.3.apk
 ```
 
 > Skedarrow installs next to Fly Arrow (3.3.1 and earlier), because it has a new app ID. Progress doesn't carry over, and you can uninstall Fly Arrow whenever you like.
@@ -214,7 +226,7 @@ adb install releases/Skedarrow.v4.1.2.apk
 ```powershell
 $env:JAVA_HOME = "C:\path\to\jdk-21"
 .\gradlew.bat assembleRelease
-# Output: app\build\outputs\apk\release\Skedarrow.v4.1.2.apk
+# Output: app\build\outputs\apk\release\Skedarrow.v4.1.3.apk
 ```
 
 **Command line (macOS / Linux):**
@@ -277,8 +289,8 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 
 | Setting | Where | Default |
 |---|---|---|
-| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.2` |
-| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `29` |
+| App version | `appVersion` in `app/build.gradle.kts` (also sets the APK file name) | `4.1.3` |
+| Version code | `appVersionCode` in `app/build.gradle.kts` (+1 on every release) | `30` |
 | Developer credits | `DEVELOPER` in `GameView.kt` | Vamsi Anil Modali |
 | Number of levels | `TOTAL_LEVELS` in `Board.kt`. Don't change the first 500 (`LevelPlan.CORE`): the daily puzzles use them | 5000 |
 | Board size, hearts and hints per tier | `Tier` in `Board.kt` | see [Difficulty tiers](#difficulty-tiers) |
@@ -317,6 +329,11 @@ YYYY-MM-DD: Commit Details: v<version> - <summary>
 For example: `2026-12-22: Commit Details: v1.1.0 - Developer credits, PNG launcher icons, versioned APK naming`
 
 ## Changelog
+
+### 4.1.3 (2026-12-26)
+- New screenshots for the README and the Play Store, with long and bent arrows and all eight themes.
+- New Play Store banner background and description: six difficulties, long arrows and the themes.
+- No changes to the game.
 
 ### 4.1.2 (2026-12-26)
 - **Thinner arrows.** The lines are about 30% thinner and the heads a little narrower, so crowded boards are easier to read.

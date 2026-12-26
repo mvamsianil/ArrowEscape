@@ -2,7 +2,7 @@
 
 What's done and what's left before Skedarrow can be published on Google Play.
 
-**App ID:** `com.skedarrow.game` · **Current version:** 4.1.2 · **Last checked:** 2026-12-26
+**App ID:** `com.skedarrow.game` · **Current version:** 4.1.3 · **Last checked:** 2026-12-26
 
 - `[x]` done, `[ ]` to do
 - **You** = only the account owner can do it. **Dev** = work in this project.
@@ -62,7 +62,7 @@ Saved on 2026-12-25. The Play Console account is planned for **15 to 31 January 
 - [x] **Dev** Target Android 16 (API 36). Google Play has required it for new apps [since 31 August 2026][target]
 - [x] **Dev** Update the build tools as needed for API 36, and install the Android 16 SDK platform
 - [x] **Dev** Test again with the Android 16 rules: back button, full screen, large screens (on an Android 17 emulator)
-- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v4.1.2-release.aab`
+- [x] **Dev** Build a signed app bundle (`.aab`), the format Google Play uses: `releases/Skedarrow.v4.1.3-release.aab`
 - [x] Version code goes up with every release
 - [x] Release build is minified and not debuggable
 
@@ -96,7 +96,7 @@ Sizes are from [Google's asset rules][assets].
 
 - [x] App icon: 512×512 PNG (`docs/icon-512.png`). Three other designs are in `docs/icons`
 - [x] **Dev** Feature graphic: 1024×500 (`docs/store`)
-- [x] **Dev** Phone screenshots: 7, without transparency (`docs/store`)
+- [x] **Dev** Phone screenshots: 8, without transparency (`docs/store`)
 - [x] **Dev** At least three screenshots at 1080×1920 showing the game, so Google can recommend it *(recommended)*
 - [x] **Dev** Tablet screenshots: 4 *(recommended)*
 - [ ] **You** Short gameplay video on YouTube *(recommended)*
